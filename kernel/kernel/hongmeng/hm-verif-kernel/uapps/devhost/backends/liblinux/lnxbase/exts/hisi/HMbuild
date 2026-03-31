@@ -1,0 +1,14 @@
+# Copyright (c) Huawei Technologies Co., Ltd. 2023. All rights reserved.
+# Description: Stub file for HISI
+# Author: Huawei OS Kernel Lab
+# Create: Mon Nov 25 11:51:30 2024
+
+lib-dynamic-y: dhext_hisi
+
+cflags-dhext_hisi-y: -fvisibility=default
+cflags-.-y: -D__MODULE_TAG__=dhext_hisi
+findpkg: HISILibs
+
+subdir-CONFIG_HISI_LNXBASE_CONFIG: hisiplatform
+
+install-dhext_hisi-y: BASE_LIBDIR

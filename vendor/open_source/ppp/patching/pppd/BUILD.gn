@@ -1,0 +1,128 @@
+# Copyright (c) 2025 Huawei Device Co., Ltd.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+import("//build/ohos.gni")
+
+# Execute the empty script and get ppp source files
+source_gen_dir = "${target_gen_dir}/../../pppd"
+sources_list = [
+  "$source_gen_dir/auth.c",
+  "$source_gen_dir/ccp.c",
+  "$source_gen_dir/chap-md5.c",
+  "$source_gen_dir/chap.c",
+  "$source_gen_dir/chap_ms.c",
+  "$source_gen_dir/crypto_ms.c",
+  "$source_gen_dir/demand.c",
+  "$source_gen_dir/eap.c",
+  "$source_gen_dir/ecp.c",
+  "$source_gen_dir/eui64.c",
+  "$source_gen_dir/fsm.c",
+  "$source_gen_dir/ipcp.c",
+  "$source_gen_dir/ipc_request.cpp",
+  "$source_gen_dir/ipv6cp.c",
+  "$source_gen_dir/lcp.c",
+  "$source_gen_dir/magic.c",
+  "$source_gen_dir/main.c",
+  "$source_gen_dir/mppe.c",
+  "$source_gen_dir/options.c",
+  "$source_gen_dir/pppd_fd.c",
+  "$source_gen_dir/session.c",
+  "$source_gen_dir/tty.c",
+  "$source_gen_dir/upap.c",
+  "$source_gen_dir/utils.c",
+]
+
+if (host_os == "linux") {
+  sources_list += [ "$source_gen_dir/sys-linux.c" ]
+}
+
+ohos_executable("pppd") {
+  sources = sources_list
+  defines = [
+    "SUPPORT_SYSVPN",
+#    "SUPPORT_SYSVPN_DEBUG", # open for print log ONLY
+    "HAVE_CONFIG_H",
+    "OPENSSL_NO_ENGINE",
+    "PPP_WITH_IPV6CP",
+    "SYSCONFDIR = \"${target_out_dir}/etc\"",
+    "LOCALSTATEDIR = \"${target_out_dir}/var\"",
+    "PPPD_RUNTIME_DIR = \"/data/service/el1/public/vpn\"",
+    "PPPD_LOGFILE_DIR = \"/data/log/pppd\"",
+    "PACKAGE_NAME = \"ppp\"",
+    "PPPD_VERSION = \"2.5.0\"",
+    "PACKAGE_VERSION = \"2.5.0\"",
+    "VERSION = \"2.5.0\"",
+    "PACKAGE_BUGREPORT = \"https://github.com/ppp-project/ppp\"",
+  ]
+
+  include_dirs = [ "$source_gen_dir" ]
+  cflags = [
+    "-Wall",
+    "-Wextra",
+    "-Wno-error=unused-variable",
+    "-Wno-error=switch",
+    "-Wno-error=array-parameter",
+    "-Wno-error=sign-compare",
+    "-Wno-error=unused-function",
+    "-Wno-error=unused-label",
+    "-Wno-error=deprecated-non-prototype",
+    "-Wno-error=implicit-function-declaration",
+    "-Wno-pointer-sign",
+    "-Wno-array-parameter",
+    "-UPPP_WITH_EAPTLS",
+    "-UPPP_WITH_PLUGINS",
+    "-UPPP_WITH_PEAP",
+  ]
+
+  deps = [
+    ":libppp_crypto",
+    "../../:ppp_install_action",
+  ]
+  external_deps = [
+    "c_utils:utils",
+    "ipc:ipc_single",
+    "netmanager_ext:net_vpn_manager_if",
+  ]
+  ldflags = []
+  install_enable = true
+  part_name = "pppd"
+  subsystem_name = "open_source"
+}
+
+# Execute the script and extract crypto source files
+libcrypto_sources_list = [
+  "$source_gen_dir/crypto.c",
+  "$source_gen_dir/ppp-des.c",
+  "$source_gen_dir/ppp-md4.c",
+  "$source_gen_dir/ppp-md5.c",
+  "$source_gen_dir/ppp-sha1.c",
+]
+
+ohos_static_library("libppp_crypto") {
+  sources = libcrypto_sources_list
+  deps = [ "../../:ppp_install_action" ]
+  cflags = [
+    "-Wno-unused-variable",
+    "-Wno-switch",
+    "-Wno-switch-enum",
+    "-Wno-error=unused-function",
+    "-Wno-error=unused-label",
+  ]
+
+  defines = [
+    "SUPPORT_SYSVPN",
+    "HAVE_CONFIG_H",
+  ]
+  part_name = "pppd"
+  subsystem_name = "open_source"
+}

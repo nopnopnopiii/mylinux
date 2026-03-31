@@ -1,0 +1,12 @@
+# Copyright (c) Huawei Technologies Co., Ltd. 2023-2023. All rights reserved.
+# Description: HMbuild
+# Author: Huawei OS Kernel Lab
+# Create: Fri Dec 29 08:02:36 2023
+
+src-y: hmtrace_shm.c
+src-y: hmtrace_event.c
+src-y: hmtrace_output.c
+
+cflags-hmtrace_event.c-y: -D__MODULE_TAG__=ulibs_trace
+cflags-hmtrace_output.c-y: -D__MODULE_TAG__=ulibs_trace
+cflags-hmtrace_shm.c-y: -D__MODULE_TAG__=ulibs_trace

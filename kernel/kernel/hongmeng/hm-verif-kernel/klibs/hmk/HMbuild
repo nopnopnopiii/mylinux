@@ -1,0 +1,6 @@
+# Copyright (c) Huawei Technologies Co., Ltd. 2024-2024. All rights reserved.
+# Description: HMbuild for hmk
+# Author: Huawei OS Kernel Lab
+# Create: Wed May  8 20:21:03 2024
+
+subdir-y: math

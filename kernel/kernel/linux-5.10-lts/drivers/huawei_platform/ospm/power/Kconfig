@@ -1,0 +1,13 @@
+#
+# Armpc power management driver configuration
+#
+
+config OSPM_POWER
+	bool "armpc ospm power drvier"
+	depends on ARMPC_ECHUB
+	default n
+	help
+	  PC OS power management driver.
+
+source "drivers/huawei_platform/ospm/power/eth_power_mgmt/Kconfig"
+

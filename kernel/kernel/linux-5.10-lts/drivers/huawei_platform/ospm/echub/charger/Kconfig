@@ -1,0 +1,16 @@
+#
+# echub charge moudule
+#
+config HW_ECHUB_CHARGER
+        bool "ec charger"
+        depends on ARMPC_ECHUB
+        default n
+        help
+          This driver provides support for ec charge status function
+
+config ARMPC_ECHUB_CHARGER_STATUS
+        bool "ec charge func"
+        depends on ARMPC_ECHUB
+        default n
+        help
+          This driver provides support for ec charge status function

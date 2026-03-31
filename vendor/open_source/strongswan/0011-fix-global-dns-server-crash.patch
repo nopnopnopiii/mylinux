@@ -1,0 +1,55 @@
+From 3587f5cc887ed93a997e51903faed6962577b983 Mon Sep 17 00:00:00 2001
+From: l00883247 <l00883247@notesmail.huawei.com/>
+Date: Fri, 19 Sep 2025 15:11:58 +0800
+Subject: [PATCH] 0011-fix-global-dns-server-crash.patch
+
+TicketNo:DTS2025082109836
+Description:fix-global-dns-server-crash
+Team:PDU_PTL
+Feature or Bugfix:Bugfix
+Binary Source:No
+PrivateCode(Yes/No):No
+Change-Id: I5f691e9c5fbdd8c275f5a1ce311169d599908af9
+---
+ .../plugins/updown/updown_listener.c          | 19 +++++++++++--------
+ 1 file changed, 11 insertions(+), 8 deletions(-)
+
+diff --git a/src/libcharon/plugins/updown/updown_listener.c b/src/libcharon/plugins/updown/updown_listener.c
+index b8e2216f5..4cc43f431 100644
+--- a/src/libcharon/plugins/updown/updown_listener.c
++++ b/src/libcharon/plugins/updown/updown_listener.c
+@@ -353,20 +353,23 @@ static void invoke_once(private_updown_listener_t *this, ike_sa_t *ike_sa,
+ 		uint8_t *bytes = (uint8_t *)&mask_bits;
+ 		snprintf(mask_str, MASK_STR_LEN, "%u.%u.%u.%u", bytes[0], bytes[1], bytes[2], bytes[3]);
+ 
+-		enumerator_t *enumerator = global_dns_servers->create_enumerator(global_dns_servers);
+ 		host_t *dns1 = NULL;
+ 		host_t *dns2 = NULL;
+ 		char dns_primary[32] = {0};
+ 		char dns_secondary[32] = {0};
+-		if (enumerator->enumerate(enumerator, &dns1))
++		if (global_dns_servers)
+ 		{
+-			DBG1(DBG_IKE, "First DNS: %H", dns1);
+-			snprintf(dns_primary, sizeof(dns_primary), "%H", dns1);
+-
+-			if (enumerator->enumerate(enumerator, &dns2))
++			enumerator_t *enumerator = global_dns_servers->create_enumerator(global_dns_servers);
++			if (enumerator->enumerate(enumerator, &dns1))
+ 			{
+-				DBG1(DBG_IKE, "Second DNS: %H", dns2);
+-				snprintf(dns_secondary, sizeof(dns_secondary), "%H", dns2);
++				DBG1(DBG_IKE, "First DNS: %H", dns1);
++				snprintf(dns_primary, sizeof(dns_primary), "%H", dns1);
++
++				if (enumerator->enumerate(enumerator, &dns2))
++				{
++					DBG1(DBG_IKE, "Second DNS: %H", dns2);
++					snprintf(dns_secondary, sizeof(dns_secondary), "%H", dns2);
++				}
+ 			}
+ 		}
+ 		sprintf(host_config,
+-- 
+2.34.1
+

@@ -1,0 +1,42 @@
+{
+    "name": "@ohos/erofs-utils",
+    "description": "The erofs-utils package contains the utilities for handling the efofs file system.",
+    "version": "1.7.1",
+    "license": "Apache-2.0",
+    "publishAs": "code-segment",
+    "segment": {
+        "destPath": "vendor/open_source/erofs-utils"
+    },
+    "dirs": {},
+    "scripts": {},
+	"licensePath": "COPYING",
+	"readmePath": {
+        "en": "README"
+    },
+    "component": {
+        "name": "erofs-utils",
+        "subsystem": "open_source",
+        "syscap": [],
+        "features": [],
+        "adapted_system_type": [
+            "standard","mini","small"
+        ],
+        "rom": "",
+        "ram": "",
+        "deps": {
+            "components": [],
+            "third_party": [
+                "bounds_checking_function",
+                "e2fsprogs",
+                "libfuse",
+                "lz4",
+                "selinux"
+              ]
+        },
+        "build": {
+            "sub_component": ["//vendor/open_source/erofs-utils:erofs-utils"],
+            "inner_kits": [],
+            "test": []
+        }
+    }
+}

@@ -1,0 +1,53 @@
+# Copyright (c) Huawei Technologies Co., Ltd. 2023. All rights reserved.
+# Description: HMbuild for udk fusion mode
+# Author: Huawei OS Kernel Lab
+# Create: Fri May 19 09:51:30 2023
+
+# Empty static library wrapper for udk
+# Don't compile any c sources
+include-.-y: .
+
+src-y: fusion.c
+# device and driver management
+src-y: device.c
+src-y: of.c
+# sysif callback
+src-y: fops_if.c
+src-y: fops_core.c
+src-y: udmi_if.c
+src-y: block_if.c
+src-y: rpc_if.c
+src-y: pm_if.c
+src-y: sysfs_if.c
+src-y: file.c
+src-y: irq.c
+src-y: shrinker.c
+# override dl symbols
+src-y: override/stub.c
+# override devhost symbols
+src-y: override/device.c
+src-y: override/mm.c
+src-y: override/irq.c
+src-y: override/rpc.c
+src-y: override/pm.c
+src-y: override/backend.c
+src-y: override/libdh_sysfs_alloc.c
+# add null & zero devices
+src-y: of/of_dev.c
+src-y: of/spec_dev.c
+src-y: of/of_proxy.c
+src-y: of/of_fdt.c
+src-y: sd/sd.proxy.udk.c
+src-CONFIG_UDK_POLL_FASTPATH: udk_kobj.c
+
+# sysif table is compiled in libdh, add following cflags to avoid compiler error
+cflags-.-y: -D__sysif_server_devhost_no_compat32_handlers__
+cflags-.-y: -D__sysif_server_devhost_no_ilp32_handlers__
+cflags-.-y: -DUDK_FUSION
+cflags-.-y: -DUDK_MODULE
+inclib-sd/sd.proxy.udk.c: HISILibs::HISILibs_include
+findpkg: HISILibs
+
+inclib-device.c: HISILibs::HISILibs_include
+
+cflags-.-y: -D__MODULE_TAG__=udk_fusion

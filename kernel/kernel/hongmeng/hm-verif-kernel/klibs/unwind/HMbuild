@@ -1,0 +1,8 @@
+# Copyright (C) Huawei Technologies Co., Ltd. 2025. All rights reserved.
+# Description: HMbuild for unwind
+# Author: Huawei OS Kernel Lab
+# Create: Tue May 13 19:22:52 2025
+
+subdir-CONFIG_DB_SYMBOL: db_symbol
+src-CONFIG_UNWIND_USER: unwind_user.c
+subdir-CONFIG_UNWIND_ARKTS: arkts

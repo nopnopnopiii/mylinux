@@ -1,0 +1,148 @@
+diff --git a/src/ipc/netmanager/include/net_manager_api.h b/src/ipc/netmanager/include/net_manager_api.h
+index 77f946cba2c4d8916ae6f55c387fb81d51f9cdff..a98002f9f6d10fe2bcea1332fecf44eb2c97e52b 100644
+--- a/src/ipc/netmanager/include/net_manager_api.h
++++ b/src/ipc/netmanager/include/net_manager_api.h
+@@ -24,7 +24,7 @@ extern "C" {
+ #endif
+ 
+ uint32_t load_vpn_cert_uri(enum vpn_cert_type type, uint8_t *cert_uri, uint32_t cert_size);
+-void setup_vpn_ifconfig(const char *ifconfig, const char *netmask, int mtu);
++void setup_vpn_ifconfig(const char *ifconfig, const char *netmask, int mtu, DNSList *dns_list);
+ void notify_vpn_state(enum vpn_state state);
+ int32_t setup_vpn_tun();
+ 
+diff --git a/src/ipc/netmanager/include/nm_ipc_client.h b/src/ipc/netmanager/include/nm_ipc_client.h
+index a5782f420de4c8a486d72d74b80004da26e5aea1..09b3735e95f5dff93706a9c8e712f7958f06d137 100644
+--- a/src/ipc/netmanager/include/nm_ipc_client.h
++++ b/src/ipc/netmanager/include/nm_ipc_client.h
+@@ -24,7 +24,7 @@ extern "C" {
+ #endif
+ 
+ int32_t GetVpnCertUri(enum vpn_cert_type type, uint8_t *certUrl, uint32_t srcSize);
+-void SetupVpnIfconfig(const char *ifconfig, const char *netmask, int mtu);
++void SetupVpnIfconfig(const char *ifconfig, const char *netmask, int mtu, DNSList *dns_list);
+ void NotifyVpnState(enum vpn_state state);
+ int32_t SetUpVpnTun();
+ 
+diff --git a/src/ipc/netmanager/include/nm_type.h b/src/ipc/netmanager/include/nm_type.h
+index 2ddcd34f80000e5c67c5f14d87ceb54de6cc1440..7a19946864609b12af0249f7fc77953991f27ee8 100644
+--- a/src/ipc/netmanager/include/nm_type.h
++++ b/src/ipc/netmanager/include/nm_type.h
+@@ -37,6 +37,13 @@ enum vpn_state : int32_t {
+     STATE_TIME_OUT_ERROR = 203,
+ };
+ 
++#define MAX_DNS 2
++#define DNS_LEN 16
++typedef struct {
++    char dns_servers[MAX_DNS][DNS_LEN];
++    int count;
++} DNSList;
++
+ #ifdef __cplusplus
+ }
+ #endif
+diff --git a/src/ipc/netmanager/src/net_manager_api.c b/src/ipc/netmanager/src/net_manager_api.c
+index 0feecec2fe129dd7768ba79a7f5e9d86b27ca753..7a72a69a6dd03547b7853e06e4434414ed74daa0 100644
+--- a/src/ipc/netmanager/src/net_manager_api.c
++++ b/src/ipc/netmanager/src/net_manager_api.c
+@@ -27,13 +27,13 @@ uint32_t load_vpn_cert_uri(enum vpn_cert_type type, uint8_t *cert_uri, uint32_t
+     return GetVpnCertUri(type, cert_uri, cert_size);
+ }
+ 
+-void setup_vpn_ifconfig(const char *ifconfig, const char *netmask, int mtu)
++void setup_vpn_ifconfig(const char *ifconfig, const char *netmask, int mtu, DNSList *dns_list)
+ {
+     if (!ifconfig || !netmask) {
+         return;
+     }
+ 
+-    SetupVpnIfconfig(ifconfig, netmask, mtu);
++    SetupVpnIfconfig(ifconfig, netmask, mtu, dns_list);
+ }
+ 
+ void notify_vpn_state(enum vpn_state state)
+diff --git a/src/ipc/netmanager/src/nm_ipc_client.cpp b/src/ipc/netmanager/src/nm_ipc_client.cpp
+index ce5d77c7ddc46646cf15cfc20eddf941ee4d106e..08ad1fd579302802cb88fcfe8a30459f4adbc751 100644
+--- a/src/ipc/netmanager/src/nm_ipc_client.cpp
++++ b/src/ipc/netmanager/src/nm_ipc_client.cpp
+@@ -42,11 +42,19 @@ int32_t GetVpnCertUri(enum vpn_cert_type type, uint8_t *certUrl, uint32_t buffSi
+     return size;
+ }
+ 
+-void SetupVpnIfconfig(const char *ifconfig, const char *netmask, int mtu)
++void SetupVpnIfconfig(const char *ifconfig, const char *netmask, int mtu, DNSList *dns_list)
+ {
+     char config[BUFSIZ] = {0};
+-    sprintf(config, "openvpn{\"config\":{\"address\":\"%s\", \"netmask\":\"%s\", \"mtu\":%d}}\n", ifconfig, netmask,
+-        mtu);
++    sprintf(config,
++        "openvpn{\"config\":{"
++        "\"address\":\"%s\","
++        "\"netmask\":\"%s\","
++        "\"mtu\":%d,"
++        "\"primarydns\":\"%s\","
++        "\"secondarydns\":\"%s\""
++        "}}\n",
++        ifconfig, netmask, mtu, dns_list->dns_servers[0], dns_list->dns_servers[1]);
++
+     int32_t ret = NetworkVpnClient::GetInstance().NotifyConnectStage(std::string(config), STATE_SUCESS);
+     if (ret != 0) {
+         NET_LOG_E("SetupVpnIfconfig failed");
+diff --git a/src/openvpn/tun.c b/src/openvpn/tun.c
+index 39d69a62989067b471745b0f2285ccc9d6fb9439..e737ab6f0f7ae0e2bf670ab00d407574e094b0f4 100644
+--- a/src/openvpn/tun.c
++++ b/src/openvpn/tun.c
+@@ -1285,6 +1285,29 @@ do_ifconfig_ipv6(struct tuntap *tt, const char *ifname, int tun_mtu,
+ #endif
+ }
+ 
++#ifdef SUPPORT_SYSVPN
++void extract_dns_from_item(const char *item, DNSList *dns_list) {
++    const char *dns_keyword = "dhcp-option DNS ";
++    char *dns_start = strstr(item, dns_keyword);
++
++    if (dns_start != NULL) {
++        dns_start += strlen(dns_keyword);
++        char dns_ip[DNS_LEN] = {0};
++        int i = 0;
++
++        while (*dns_start != '\0' && *dns_start != ' ' && *dns_start != '\n' && i < DNS_LEN -1) {
++            dns_ip[i++] = *dns_start++;
++        }
++        dns_ip[i] = '\0';
++
++        if (dns_list->count < MAX_DNS) {
++            strcpy(dns_list->dns_servers[dns_list->count], dns_ip);
++            dns_list->count++;
++        }
++    }
++}
++#endif // SUPPORT_SYSVPN
++
+ /**
+  * do_ifconfig_ipv4 - perform platform specific ifconfig commands
+  *
+@@ -1353,7 +1376,21 @@ do_ifconfig_ipv4(struct tuntap *tt, const char *ifname, int tun_mtu,
+     struct gc_arena gc = gc_new();
+     const char *local = print_in_addr_t(tt->local, 0, &gc);
+     const char *netmask = print_in_addr_t(tt->remote_netmask, 0, &gc);
+-    setup_vpn_ifconfig(local, netmask, tun_mtu);
++
++    struct env_item *e = NULL;
++    DNSList dns_list = { .count = 0 };
++    if (es)
++    {
++        for (e = es->list; e != NULL; e = e->next)
++        {
++            extract_dns_from_item(e->string, &dns_list);
++        }
++    }
++
++    for (int i = 0; i < dns_list.count; i++) {
++        msg(M_DEBUG, "DNS %d: %s\n", i + 1, dns_list.dns_servers[i]);
++    }
++    setup_vpn_ifconfig(local, netmask, tun_mtu, &dns_list);
+ #endif // SUPPORT_SYSVPN
+ #elif defined(TARGET_ANDROID)
+     char out[64];

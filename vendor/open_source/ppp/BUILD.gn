@@ -1,0 +1,74 @@
+# Copyright (c) 2024 Huawei Device Co., Ltd.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+import("//build/ohos.gni")
+
+ppp_gen_dir = "${target_gen_dir}/pppd"
+source_list = [
+  "$ppp_gen_dir/auth.c",
+  "$ppp_gen_dir/ccp.c",
+  "$ppp_gen_dir/chap-md5.c",
+  "$ppp_gen_dir/chap.c",
+  "$ppp_gen_dir/chap_ms.c",
+  "$ppp_gen_dir/crypto_ms.c",
+  "$ppp_gen_dir/demand.c",
+  "$ppp_gen_dir/eap.c",
+  "$ppp_gen_dir/ecp.c",
+  "$ppp_gen_dir/eui64.c",
+  "$ppp_gen_dir/fsm.c",
+  "$ppp_gen_dir/ipcp.c",
+  "$ppp_gen_dir/ipc_request.cpp",
+  "$ppp_gen_dir/ipv6cp.c",
+  "$ppp_gen_dir/lcp.c",
+  "$ppp_gen_dir/magic.c",
+  "$ppp_gen_dir/main.c",
+  "$ppp_gen_dir/mppe.c",
+  "$ppp_gen_dir/options.c",
+  "$ppp_gen_dir/pppd_fd.c",
+  "$ppp_gen_dir/session.c",
+  "$ppp_gen_dir/tty.c",
+  "$ppp_gen_dir/upap.c",
+  "$ppp_gen_dir/utils.c",
+]
+
+if (host_os == "linux") {
+  source_list += [ "$ppp_gen_dir/sys-linux.c" ]
+}
+
+# Add libcrypto sources to sources_list
+source_list += [
+  "$ppp_gen_dir/crypto.c",
+  "$ppp_gen_dir/ppp-des.c",
+  "$ppp_gen_dir/ppp-md4.c",
+  "$ppp_gen_dir/ppp-md5.c",
+  "$ppp_gen_dir/ppp-sha1.c",
+]
+
+action("ppp_install_action") {
+  script = "//vendor/open_source/ppp/install.py"
+  outputs = source_list
+
+  args = [
+    "--gen-dir",
+    rebase_path("${target_gen_dir}"),
+    "--source-file",
+    rebase_path("//vendor/open_source/ppp"),
+  ]
+}
+
+group("build_pppd") {
+  deps = [
+    ":ppp_install_action",
+    "patching/pppd:pppd",
+  ]
+}

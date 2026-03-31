@@ -1,0 +1,197 @@
+# Copyright (c) 2024 Huawei Device Co., Ltd.
+
+import("//build/ohos.gni")
+
+group("erofs-utils") {
+  deps = [
+    ":mkfs.erofs",
+  ]
+}
+
+group("erofs-utils_host_toolchain") {
+  deps = [
+    ":mkfs.erofs($host_toolchain)",
+  ]
+}
+
+config("erofs-defaults") {
+  cflags = [
+    "-DHAVE_CONFIG_H",
+    "-DHAVE_LIBSELINUX",
+    "-DNDEBUG",
+    "-DWITH_ANDROID",
+    "-DWITH_OH",
+    "-DLZ4_ENABLED",
+    "-DLZ4HC_ENABLED",
+    "-DOH_NOINLINE_CONFIG",
+    "-DOH_UNCOMPRESS_CONFIG",
+    "-D_LARGEFILE_SOURCE=1",
+    "-D_LARGE_FILES",
+    "-D_FILE_OFFSET_BITS=64",
+    "-Wall",
+    "-Werror",
+    "-Wno-error=#warnings",
+    "-Wno-ignored-qualifiers",
+    "-Wno-macro-redefined",
+    "-Wno-pointer-arith",
+    "-Wno-unused-parameter",
+    "-Wno-unused-function",
+    "-Wno-strict-prototypes",
+  ]
+}
+
+ohos_shared_library("liberofs") {
+  configs = [ ":erofs-defaults" ]
+
+  sources = [
+    "//vendor/open_source/erofs-utils/lib/blobchunk.c",
+    "//vendor/open_source/erofs-utils/lib/block_list.c",
+    "//vendor/open_source/erofs-utils/lib/cache.c",
+    "//vendor/open_source/erofs-utils/lib/compress.c",
+    "//vendor/open_source/erofs-utils/lib/compress_hints.c",
+    "//vendor/open_source/erofs-utils/lib/compressor.c",
+    "//vendor/open_source/erofs-utils/lib/compressor_deflate.c",
+    "//vendor/open_source/erofs-utils/lib/compressor_lz4.c",
+    "//vendor/open_source/erofs-utils/lib/compressor_lz4hc.c",
+    "//vendor/open_source/erofs-utils/lib/config.c",
+    "//vendor/open_source/erofs-utils/lib/dac_config.c",
+    "//vendor/open_source/erofs-utils/lib/data.c",
+    "//vendor/open_source/erofs-utils/lib/decompress.c",
+    "//vendor/open_source/erofs-utils/lib/dedupe.c",
+    "//vendor/open_source/erofs-utils/lib/dir.c",
+    "//vendor/open_source/erofs-utils/lib/diskbuf.c",
+    "//vendor/open_source/erofs-utils/lib/exclude.c",
+    "//vendor/open_source/erofs-utils/lib/fragments.c",
+    "//vendor/open_source/erofs-utils/lib/hashmap.c",
+    "//vendor/open_source/erofs-utils/lib/inode.c",
+    "//vendor/open_source/erofs-utils/lib/io.c",
+    "//vendor/open_source/erofs-utils/lib/kite_deflate.c",
+    "//vendor/open_source/erofs-utils/lib/namei.c",
+    "//vendor/open_source/erofs-utils/lib/rb_tree.c",
+    "//vendor/open_source/erofs-utils/lib/rebuild.c",
+    "//vendor/open_source/erofs-utils/lib/sha256.c",
+    "//vendor/open_source/erofs-utils/lib/super.c",
+    "//vendor/open_source/erofs-utils/lib/tar.c",
+    "//vendor/open_source/erofs-utils/lib/uuid.c",
+    "//vendor/open_source/erofs-utils/lib/uuid_unparse.c",
+    "//vendor/open_source/erofs-utils/lib/xattr.c",
+    "//vendor/open_source/erofs-utils/lib/xxhash.c",
+    "//vendor/open_source/erofs-utils/lib/zmap.c",
+  ]
+
+  include_dirs = [
+    ".",
+    "//third_party/bounds_checking_function/include",
+    "//third_party/e2fsprogs/e2fsprogs/lib/uuid",
+    "//third_party/lz4/lib/",
+    "//third_party/selinux/libselinux/include",
+    "//vendor/open_source/erofs-utils/include",
+    "//vendor/open_source/erofs-utils/lib",
+  ]
+
+  deps = [
+    "//third_party/bounds_checking_function:libsec_static",
+    "//third_party/e2fsprogs:libext2_uuid",
+    "//third_party/lz4:liblz4_static",
+    "//third_party/selinux:libselinux"
+  ]
+  install_enable = true
+  subsystem_name = "open_source"
+  part_name = "erofs-utils"
+}
+
+###################################################
+##Build mkfs.erofs
+ohos_executable("mkfs.erofs") {
+  configs = [ ":erofs-defaults" ]
+  sources = [
+    "//vendor/open_source/erofs-utils/mkfs/main.c",
+  ]
+
+  include_dirs = [
+    ".",
+    "//third_party/bounds_checking_function/include",
+    "//third_party/e2fsprogs/e2fsprogs/lib/uuid",
+    "//third_party/lz4/lib/",
+    "//third_party/selinux/libselinux/include",
+    "//vendor/open_source/erofs-utils/include",
+    "//vendor/open_source/erofs-utils/lib",
+    "//vendor/open_source/erofs-utils/mkfs",
+  ]
+
+  deps = [
+    "//third_party/bounds_checking_function:libsec_static",
+    "//third_party/e2fsprogs:libext2_uuid",
+    "//third_party/lz4:liblz4_static",
+    "//vendor/open_source/erofs-utils:liberofs"
+  ]
+
+  install_enable = true
+  subsystem_name = "open_source"
+  part_name = "erofs-utils"
+}
+
+###################################################
+##Build fsck.erofs
+ohos_executable("fsck.erofs") {
+  configs = [ ":erofs-defaults" ]
+  sources = [
+    "//vendor/open_source/erofs-utils/fsck/main.c",
+  ]
+
+  include_dirs = [
+    ".",
+    "//vendor/open_source/erofs-utils/include",
+    "//vendor/open_source/erofs-utils/lib",
+    "//vendor/open_source/erofs-utils/fsck",
+  ]
+
+  deps = [ "//vendor/open_source/erofs-utils:liberofs" ]
+  install_enable = true
+  subsystem_name = "open_source"
+  part_name = "erofs-utils"
+}
+
+###################################################
+##Build dump.erofs
+ohos_executable("dump.erofs") {
+  configs = [ ":erofs-defaults" ]
+  sources = [ "dump/main.c" ]
+
+  include_dirs = [
+    "./include",
+    "./lib",
+    "./dump",
+    "//third_party/e2fsprogs/e2fsprogs/lib/uuid",
+  ]
+
+  deps = [
+    ":liberofs",
+    "//third_party/e2fsprogs:libext2_uuid",
+  ]
+
+  subsystem_name = "open_source"
+  part_name = "erofs-utils"
+}
+
+###################################################
+##Build fuse.erofs
+ohos_executable("erofsfuse") {
+  configs = [ ":erofs-defaults" ]
+  sources = [ "fuse/main.c" ]
+
+  include_dirs = [
+    "./include",
+    "./lib",
+    "./fuse",
+    "//third_party/libfuse/include",
+  ]
+
+  deps = [
+    ":liberofs",
+    "//third_party/libfuse:libfuse",
+  ]
+
+  subsystem_name = "open_source"
+  part_name = "erofs-utils"
+}

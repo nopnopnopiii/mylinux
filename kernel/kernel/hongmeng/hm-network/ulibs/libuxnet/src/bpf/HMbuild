@@ -1,0 +1,9 @@
+# Copyright (C) Huawei Technologies Co., Ltd. 2021. All rights reserved.
+# Description: HMbuild
+# Author: Huawei OS Kernel Lab
+# Create: Wed Nov 03 15:25:21 2021
+
+src-y: ux_bpf_exec.c
+src-y: ux_bpf_filter.c
+
+cflags-.-y: -D__MODULE_TAG__=net_bpf

@@ -1,0 +1,6 @@
+config USB_WANX
+	tristate "WANX USB devices"
+	depends on USB
+	default n
+	help
+	Support for WANX USB devices.

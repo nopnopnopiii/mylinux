@@ -1,0 +1,8 @@
+# Copyright (c) Huawei Technologies Co., Ltd. 2022-2022. All rights reserved.
+# Description: HMbuild
+# Author: Huawei OS Kernel Lab
+# Create: Thu May 26 21:26:25 2022
+
+src-y: kev.c
+
+cflags-kev.c-y: -D__MODULE_TAG__=kev

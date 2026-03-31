@@ -1,0 +1,8 @@
+# Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
+# Description: HMbuild for libhmkip
+# Author: Huawei OS Kernel Lab
+# Create: Wen May 28 20:57:00 2025
+include-y: ../../include
+
+src-y: prmem.c
+cflags-.-y: -D__MODULE_TAG__=hmkip

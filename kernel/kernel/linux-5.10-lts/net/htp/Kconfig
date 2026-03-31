@@ -1,0 +1,5 @@
+config HW_HML_TRANS_PROTO
+    bool "Huawei hml trans proto support"
+    default n
+    help
+    Say yes here to support htp

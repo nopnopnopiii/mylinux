@@ -1,0 +1,447 @@
+From bc59bf0c9fe388d019f576ffcc0ceff7dcd4eff4 Mon Sep 17 00:00:00 2001
+From: h00852261 <h00852261@notesmail.huawei.com/>
+Date: Fri, 15 Aug 2025 17:48:08 +0800
+Subject: [PATCH] [Init] modify open source ppp
+
+TicketNo:DTS2025081311758
+Description:add bdreport
+Team:OTHERS
+Feature or Bugfix:Bugfix
+Binary Source:No
+PrivateCode(Yes/No):No
+
+Change-Id: I8cd89f86a8a69cf1a153e567cb4269e8cae90dce
+---
+ pppd/chap.c        |   9 +--
+ pppd/ipc_request.h |   8 +++
+ pppd/ipcp.c        |  44 +++++++++++-
+ pppd/options.c     |  11 +--
+ pppd/pppd_fd.c     | 164 +++++++++++++++++++++++++++++++++++++++++++++
+ pppd/sys-linux.c   |   4 ++
+ pppd/utils.c       |  32 +++++++++
+ 7 files changed, 261 insertions(+), 11 deletions(-)
+ create mode 100755 pppd/pppd_fd.c
+
+diff --git a/pppd/chap.c b/pppd/chap.c
+index a7b23a3..fb6d670 100644
+--- a/pppd/chap.c
++++ b/pppd/chap.c
+@@ -37,9 +37,6 @@
+ #include <stdlib.h>
+ #include <string.h>
+ #ifdef SUPPORT_SYSVPN
+-#include <sys/socket.h>
+-#include <sys/un.h>
+-#include <errno.h>
+ #include "ipc_request.h"
+ #endif // SUPPORT_SYSVPN
+ #include "pppd-private.h"
+@@ -572,12 +569,12 @@ chap_handle_status(struct chap_client_state *cs, int code, int id,
+ 	}
+ 	if (code == CHAP_SUCCESS) {
+ 		auth_withpeer_success(0, PPP_CHAP, cs->digest->code);
+-#ifdef SUPPORT_SYSVPN
+-		WriteStageAndStatus("pppdstart", 0);
+-#endif // SUPPORT_SYSVPN
+ 	} else {
+ 		cs->flags |= AUTH_FAILED;
+ 		error("CHAP authentication failed");
++#ifdef SUPPORT_SYSVPN
++		WriteStageAndStatus("connect", PASSWORD_ERROR);
++#endif
+ 		auth_withpeer_fail(0, PPP_CHAP);
+ 	}
+ }
+diff --git a/pppd/ipc_request.h b/pppd/ipc_request.h
+index b068a8a..cbf4ed2 100644
+--- a/pppd/ipc_request.h
++++ b/pppd/ipc_request.h
+@@ -31,6 +31,14 @@ enum IpsecVpnCertType : int32_t {
+     L2TP_IPSEC_SECRETS_CONF,
+ };
+ 
++enum VpnErrorCode : int32_t {
++    CONNECT_TIME_OUT = 200,
++    IKEV2_KEY_ERROR = 201,
++    CA_ERROR = 202,
++    PASSWORD_ERROR = 203,
++    IKEV1_KEY_ERROR = 204,
++};
++
+ int32_t SendRequest(char *stage, int32_t state);
+ int32_t GetSysVpnCertUri(enum IpsecVpnCertType type, uint8_t *certUrl, uint32_t size);
+ 
+diff --git a/pppd/ipcp.c b/pppd/ipcp.c
+index 5d9ff11..74bc4bb 100644
+--- a/pppd/ipcp.c
++++ b/pppd/ipcp.c
+@@ -1941,6 +1941,7 @@ ipcp_up(fsm *f)
+ 	    return;
+ 	}
+ 
++#ifndef SUPPORT_SYSVPN
+ 	/* bring the interface up for IP */
+ 	if (!sifup(f->unit)) {
+ 	    if (debug)
+@@ -1948,7 +1949,7 @@ ipcp_up(fsm *f)
+ 	    ipcp_close(f->unit, "Interface configuration failed");
+ 	    return;
+ 	}
+-
++#endif
+ #if (defined(SVR4) && (defined(SNI) || defined(__USLC__)))
+ 	if (!sifaddr(f->unit, go->ouraddr, ho->hisaddr, mask)) {
+ 	    if (debug)
+@@ -1990,6 +1991,40 @@ ipcp_up(fsm *f)
+     if (ip_up_hook)
+ 	ip_up_hook();
+ 
++#ifdef SUPPORT_SYSVPN
++	WriteStageAndStatus("pppdstart", 0);
++	char localIp[32];
++	char remoteIp[32];
++	char dnsPrimary[32] = {0};
++	char dnsSecondary[32] = {0};
++	char config[BUFSIZ] = {0};
++	slprintf(localIp, sizeof(localIp), "%I", go->ouraddr);
++	slprintf(remoteIp, sizeof(remoteIp), "%I", ho->hisaddr);
++	if (go->dnsaddr[0])
++		slprintf(dnsPrimary, sizeof(dnsPrimary), "%I", go->dnsaddr[0]);
++	if (go->dnsaddr[1])
++		slprintf(dnsSecondary, sizeof(dnsSecondary), "%I", go->dnsaddr[1]);
++
++	sprintf(config,
++		"{\"updateconfig\":{"
++			"\"address\":\"%s\","
++			"\"remoteip\":\"%s\","
++			"\"netmask\":\"%s\","
++			"\"mtu\":%d,"
++			"\"primarydns\":\"%s\","
++			"\"secondarydns\":\"%s\""
++		"}}\n",
++		localIp,
++		remoteIp,
++		"255.255.255.255",
++		1500,
++		dnsPrimary,
++		dnsSecondary
++	);
++	WriteStageAndStatus(config, 0);
++#endif // SUPPORT_SYSVPN
++
++
+     /*
+      * Execute the ip-up script, like this:
+      *	/etc/ppp/ip-up interface tty speed local-IP remote-IP
+@@ -2046,6 +2081,13 @@ ipcp_down(fsm *f)
+     if (ipcp_script_state == s_up && ipcp_script_pid == 0) {
+ 	ipcp_script_state = s_down;
+ 	ipcp_script(path_ipdown, 0);
++#ifdef SUPPORT_SYSVPN
++	char localIp[32];
++	char config[BUFSIZ] = {0};
++	slprintf(localIp, sizeof(localIp), "%I",ipcp_gotoptions[f->unit].ouraddr);
++	sprintf(config, "{\"disconnect\":{\"address\":\"%s\"}}\n", localIp);
++	WriteStageAndStatus(config, 0);
++#endif // SUPPORT_SYSVPN
+     }
+ }
+ 
+diff --git a/pppd/options.c b/pppd/options.c
+index e8063d5..ebeaee9 100644
+--- a/pppd/options.c
++++ b/pppd/options.c
+@@ -560,7 +560,7 @@ getword_from_conf_buf(uint8_t conf_buf[], int *conf_buf_index, char *word, int *
+     for (;;) {
+ 	c = conf_buf[*conf_buf_index];
+ 	*conf_buf_index += 1;
+-	if (c == EOF)
++	if (c == 0)
+ 	    break;
+ 
+ 	/*
+@@ -614,7 +614,7 @@ getword_from_conf_buf(uint8_t conf_buf[], int *conf_buf_index, char *word, int *
+ 	/*
+ 	 * Process characters until the end of the word.
+ 	 */
+-	while (c != EOF)
++	while (c != 0)
+ 	{
+ 		if (escape)
+ 		{
+@@ -805,6 +805,10 @@ ppp_options_from_netmanager(char *filename, int must_exist, int check_prot, int
+     char cmd[MAXWORDLEN];
+ 
+     ret = 0;
++#ifdef SUPPORT_SYSVPN_DEBUG
++    char *log = PPPD_RUNTIME_DIR "/ppp.log";
++    setlogfile(&log);
++#endif // SUPPORT_SYSVPN_DEBUG
+     while (getword_from_conf_buf(conf_buf, &conf_buf_index, cmd, &newline) && conf_buf_index < conf_buf_len) {
+ 		opt = find_option(cmd);
+ 		if (opt == NULL) {
+@@ -839,7 +843,7 @@ int
+ ppp_options_from_file(char *filename, int must_exist, int check_prot, int priv)
+ {
+ #ifdef SUPPORT_SYSVPN
+-	if (filename != NULL && strstr(filename, "/data/service/el")) {
++	if (filename != NULL && strstr(filename, "options.l2tpd.client.conf")) {
+         return ppp_options_from_netmanager(filename, must_exist, check_prot, priv);
+ 	}
+ #endif // SUPPORT_SYSVPN
+@@ -1043,7 +1047,6 @@ find_option(char *name)
+ 	struct option *opt;
+ 	struct option_list *list;
+ 	int i, dowild;
+-
+ 	for (dowild = 0; dowild <= 1; ++dowild) {
+ 		for (opt = general_options; opt->name != NULL; ++opt)
+ 			if (match_option(name, opt, dowild))
+diff --git a/pppd/pppd_fd.c b/pppd/pppd_fd.c
+new file mode 100755
+index 0000000..26f45da
+--- /dev/null
++++ b/pppd/pppd_fd.c
+@@ -0,0 +1,164 @@
++/*
++ * Copyright (c) 2025 Huawei Device Co., Ltd.
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *    http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++ #include <fcntl.h>
++ #include <sys/socket.h>
++ #include <sys/types.h>
++ #include <sys/un.h>
++ #include <unistd.h>
++ #include <stdint.h>
++ #include <string.h>
++ #include <stdio.h>
++ #include <sys/select.h>
++ #include <sys/time.h>
++ #include <sys/uio.h>
++ #include <stdatomic.h>
++ #include <stdarg.h>
++ #include <errno.h>
++ #include "options.h"
++
++ const int CONNECT_TIMEOUT = 1;
++ const int INVALID_FD = -1;
++ const int NETMANAGER_EXT_ERR_INTERNAL = 2200003;
++ const int NETMANAGER_EXT_SUCCESS = 0;
++
++ atomic_int tunFd_ = 0;
++
++ int ConnectControl(int sockfd, int nsec)
++ {
++    dbglog("ConnectControl----------enter");
++    uint32_t flags = (uint32_t)fcntl(sockfd, F_GETFL, 0);
++    fcntl(sockfd, F_SETFL, flags | O_NONBLOCK);
++ 
++    struct sockaddr_un serv_addr;
++    memset((char *) &serv_addr, 0, sizeof(serv_addr));
++    serv_addr.sun_family = AF_UNIX;
++    strcpy(serv_addr.sun_path, "/dev/unix/socket/multivpnfd"); // created by /system/etc/init/netsysnative.cfg
++
++    int ret = connect(sockfd, (struct sockaddr *)(&serv_addr), sizeof(serv_addr));
++    if (ret < 0 && (errno != EINPROGRESS)) {
++        error("connect error: %s", strerror(errno));
++        return NETMANAGER_EXT_ERR_INTERNAL;
++    } else if (ret == 0) {
++        /* connect completed immediately */
++        fcntl(sockfd, F_SETFL, flags); /* restore file status flags */
++        dbglog("connect success.");
++        return NETMANAGER_EXT_SUCCESS;
++    }
++ 
++    dbglog("not connect completed immediately");
++ 
++    fd_set rset;
++    FD_ZERO(&rset);
++    FD_SET(sockfd, &rset);
++    fd_set wset = rset;
++ 
++    struct timeval tval;
++    tval.tv_sec = nsec;
++    tval.tv_usec = 0;
++    ret = select(sockfd + 1, &rset, &wset, NULL, nsec ? &tval : NULL);
++    if (ret < 0) { // select error.
++        error("select error: %s", strerror(errno));
++        return NETMANAGER_EXT_ERR_INTERNAL;
++    } else if (ret == 0) { // timeout
++        error("connect timeout.");
++        return NETMANAGER_EXT_ERR_INTERNAL;
++    } else { // fd ready
++        int result = -1;
++        socklen_t len = sizeof(result);
++        if (FD_ISSET(sockfd, &rset) || FD_ISSET(sockfd, &wset)) {
++            if (getsockopt(sockfd, SOL_SOCKET, SO_ERROR, &result, &len) < 0) {
++                error("getsockopt error: %s", strerror(errno));
++                return NETMANAGER_EXT_ERR_INTERNAL;
++            }
++        } else {
++            error("select error: sockfd not set");
++            return NETMANAGER_EXT_ERR_INTERNAL;
++        }
++ 
++        if (result != NETMANAGER_EXT_SUCCESS) {
++            error("connect failed. error: %d", result);
++            return NETMANAGER_EXT_ERR_INTERNAL;
++        } else {
++            fcntl(sockfd, F_SETFL, flags);
++            error("connect success.");
++            return NETMANAGER_EXT_SUCCESS ;
++        }
++    }
++ }
++
++ int RecvMsgFromUnixServer(int sockfd)
++ {
++    char buf[1] = {0};
++    struct iovec iov = {
++        .iov_base = buf,
++        .iov_len = sizeof(buf),
++    };
++    union {
++        struct cmsghdr align;
++        char cmsg[CMSG_SPACE(sizeof(int))];
++    } cmsgu;
++ 
++    memset(cmsgu.cmsg, 0, sizeof(cmsgu.cmsg));
++    struct msghdr message;
++    memset(&message,  0, sizeof(message));
++    message.msg_iov = &iov;
++    message.msg_iovlen = 1;
++    message.msg_control = cmsgu.cmsg;
++    message.msg_controllen = sizeof(cmsgu.cmsg);
++    if (recvmsg(sockfd, &message, 0) < 0) {
++        error("recvmsg msg error: %s", strerror(errno));
++        return NETMANAGER_EXT_ERR_INTERNAL;
++    }
++ 
++    struct cmsghdr *cmsgh = CMSG_FIRSTHDR(&message);
++    if (cmsgh == NULL) {
++        error("cmsgh is nullptr");
++        return NETMANAGER_EXT_ERR_INTERNAL;
++    }
++    if (cmsgh->cmsg_level != SOL_SOCKET || cmsgh->cmsg_type != SCM_RIGHTS ||
++        cmsgh->cmsg_len != CMSG_LEN(sizeof(int))) {
++        dbglog("cmsg_level: %d, cmsg_type: %d, cmsg_len: %d", cmsgh->cmsg_level, cmsgh->cmsg_type, cmsgh->cmsg_len);
++        return NETMANAGER_EXT_ERR_INTERNAL;
++    }
++
++    memcpy(&tunFd_, CMSG_DATA(cmsgh), sizeof(tunFd_));
++    return NETMANAGER_EXT_SUCCESS;
++ }
++
++ int GetVpnInterfaceFd()
++ {
++    dbglog("GetVpnInterfaceFd -----enter");
++    int sockfd = socket(AF_UNIX, SOCK_STREAM, 0);
++    if (sockfd < 0) {
++        error("create unix SOCK_STREAM socket error: %s", strerror(errno));
++        return INVALID_FD;
++    }
++ 
++    if (ConnectControl(sockfd, CONNECT_TIMEOUT) != NETMANAGER_EXT_SUCCESS){
++        close(sockfd);
++        error("connect error: %s", strerror(errno));
++        return INVALID_FD;
++    }
++ 
++    if (RecvMsgFromUnixServer(sockfd) != NETMANAGER_EXT_SUCCESS){
++        close(sockfd);
++        warn("RecvMsgFromUnixServer fail");
++        return INVALID_FD;
++    }
++ 
++    close(sockfd);
++    return tunFd_;
++ }
+diff --git a/pppd/sys-linux.c b/pppd/sys-linux.c
+index 17a4d76..23ff6bd 100644
+--- a/pppd/sys-linux.c
++++ b/pppd/sys-linux.c
+@@ -911,7 +911,11 @@ static int make_ppp_unit(void)
+ 		dbglog("in make_ppp_unit, already had /dev/ppp open?");
+ 		close(ppp_dev_fd);
+ 	}
++#ifdef SUPPORT_SYSVPN
++	ppp_dev_fd = GetVpnInterfaceFd();
++#else
+ 	ppp_dev_fd = open("/dev/ppp", O_RDWR);
++#endif // SUPPORT_SYSVPN
+ 	if (ppp_dev_fd < 0)
+ 		fatal("Couldn't open /dev/ppp: %m");
+ 	flags = fcntl(ppp_dev_fd, F_GETFL);
+diff --git a/pppd/utils.c b/pppd/utils.c
+index c1bdbbb..82f3ffb 100644
+--- a/pppd/utils.c
++++ b/pppd/utils.c
+@@ -596,6 +596,26 @@ print_string(char *p, int len, printer_func printer, void *arg)
+     printer(arg, "\"");
+ }
+ 
++#ifdef SUPPORT_SYSVPN_DEBUG
++static void get_time_stamp(char * timestr, int len)
++{
++    if (len < 128) {
++        return;
++    }
++    struct tm tm;
++    struct timeval tv;
++    time_t s;
++    u_int ms = 0;
++
++    gettimeofday(&tv, NULL);
++    s = tv.tv_sec;
++    ms = tv.tv_usec / 1000;
++    localtime_r(&s, &tm);
++    strftime(timestr, len, "%b %e %T", &tm);
++    snprintf(timestr, len, "%s.%03u", timestr, ms);
++}
++#endif // SUPPORT_SYSVPN_DEBUG
++
+ /*
+  * logit - does the hard work for fatal et al.
+  */
+@@ -605,7 +625,15 @@ logit(int level, char *fmt, va_list args)
+     char buf[1024];
+ 
+     vslprintf(buf, sizeof(buf), fmt, args);
++#ifdef SUPPORT_SYSVPN_DEBUG
++    char timestr[128];
++    char log_buf[1024 + 128];
++    get_time_stamp(timestr, 128);
++    snprintf(log_buf, sizeof(log_buf), "%s %s", timestr, buf);
++    log_write(level, log_buf);
++#else
+     log_write(level, buf);
++#endif // SUPPORT_SYSVPN_DEBUG
+ }
+ 
+ #ifndef UNIT_TEST
+@@ -613,7 +641,11 @@ static void
+ log_write(int level, char *buf)
+ {
+     syslog(level, "%s", buf);
++#ifdef SUPPORT_SYSVPN_DEBUG
++    if (log_to_fd >= 0) {
++#else
+     if (log_to_fd >= 0 && (level != LOG_DEBUG || debug)) {
++#endif // SUPPORT_SYSVPN_DEBUG
+ 	int n = strlen(buf);
+ 
+ 	if (n > 0 && buf[n-1] == '\n')
+-- 
+2.34.1
+

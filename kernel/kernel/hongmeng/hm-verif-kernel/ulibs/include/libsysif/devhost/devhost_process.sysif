@@ -1,0 +1,25 @@
+/*
+ * Copyright (c) Huawei Technologies Co., Ltd. 2023-2023. All rights reserved.
+ * Description: Devhost process sysif APIs
+ * Author: Huawei OS Kernel Lab
+ * Create: Thu May 04 11:36:30 2023
+ */
+
+DEFINE_MANAGER(process, 3,
+	DEFINE_METHOD(process, revoke,
+		      ARG(3,
+			  unsigned int, cnode_idx,
+			  pid_t, pid,
+			  uid_t, uid),
+		      RET_NO,
+		      SLOWDATA_NO)
+	DEFINE_METHOD(process, create,
+		      ARG(1,
+		      unsigned int, cnode_idx),
+		      RET_NO,
+		      SLOWDATA_NO)
+	DEFINE_METHOD(process, thread_exit_notify,
+		      ARG_NO,
+		      RET_NO,
+		      SLOWDATA_NO)
+)

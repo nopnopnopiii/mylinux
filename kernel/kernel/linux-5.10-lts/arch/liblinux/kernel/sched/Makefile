@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: GPL-2.0-only
+obj-y += common.o
+obj-y += core.o
+obj-y += loadavg.o fair.o cputime.o
+obj-$(CONFIG_HW_QOS_SCHED) += qos.o trace_qos.o

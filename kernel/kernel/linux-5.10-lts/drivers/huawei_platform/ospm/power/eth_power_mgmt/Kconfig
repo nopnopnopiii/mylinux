@@ -1,0 +1,10 @@
+#
+# Armpc eth power management driver configuration
+#
+
+config OSPM_ETH_POWER_MGMT
+	bool "eth power management"
+	depends on ARMPC_ECHUB
+	default n
+	help
+	  enable eth power management

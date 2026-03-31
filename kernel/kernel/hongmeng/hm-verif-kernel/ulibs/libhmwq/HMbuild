@@ -1,0 +1,13 @@
+# Copyright (c) Huawei Technologies Co., Ltd. 2024-2024. All rights reserved.
+# Description: HMbuild
+# Author: Huawei OS Kernel Lab
+# Create: Fri Oct 18 15:11:29 2024
+
+src-y: workqueue.c
+src-y: worker.c
+src-y: worker_manager.c
+src-y: tracepoint.c
+
+cflags-worker.c: -D_GNU_SOURCE
+
+cflags-.-y: -D__HM_TRACEPOINT__

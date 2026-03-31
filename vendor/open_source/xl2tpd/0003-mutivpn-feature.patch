@@ -1,0 +1,289 @@
+From fe966a64436bed20ea56224a471db7da289a77d9 Mon Sep 17 00:00:00 2001
+From: h00852261 <h00852261@notesmail.huawei.com/>
+Date: Fri, 15 Aug 2025 17:53:19 +0800
+Subject: [PATCH] [Init] modify open source xl2tpd
+
+TicketNo:DTS2025081311758
+Description:add bdreport
+Team:OTHERS
+Feature or Bugfix:Bugfix
+Binary Source:No
+PrivateCode(Yes/No):No
+
+Change-Id: I922fe54a30d21bc33e272c4cd14f86824f88ccfd
+---
+ file.c        |  8 +++++
+ ipc_request.h |  8 +++++
+ misc.c        | 99 ++++++++++++++++++++++++++++++++++++++++++++++++++-
+ misc.h        |  6 ++--
+ network.c     |  8 +++++
+ xl2tpd.c      |  8 ++---
+ 6 files changed, 130 insertions(+), 7 deletions(-)
+
+diff --git a/file.c b/file.c
+index fd5191b..9c132bc 100644
+--- a/file.c
++++ b/file.c
+@@ -45,11 +45,19 @@ int init_config ()
+     gconfig.ipsecsaref = 0; /* default off - requires patched KLIPS kernel module */
+     gconfig.forceuserspace = 0; /* default off - allow kernel decap of data packets */
+     gconfig.listenaddr = htonl(INADDR_ANY); /* Default is to bind (listen) to all interfaces */
++#ifdef SUPPORT_SYSVPN_DEBUG
++    gconfig.debug_avp = 1;
++    gconfig.debug_network = 1;
++    gconfig.packet_dump = 1;
++    gconfig.debug_tunnel = 1;
++    gconfig.debug_state = 1;
++#else
+     gconfig.debug_avp = 0;
+     gconfig.debug_network = 0;
+     gconfig.packet_dump = 0;
+     gconfig.debug_tunnel = 0;
+     gconfig.debug_state = 0;
++#endif // SUPPORT_SYSVPN_DEBUG
+     gconfig.max_retries = DEFAULT_MAX_RETRIES;
+     gconfig.cap_backoff = 0;
+     lnslist = NULL;
+diff --git a/ipc_request.h b/ipc_request.h
+index b25dc22..ba8db7c 100644
+--- a/ipc_request.h
++++ b/ipc_request.h
+@@ -22,6 +22,14 @@
+ extern "C" {
+ #endif
+ 
++enum VpnErrorCode : int32_t {
++    CONNECT_TIME_OUT = 200,
++    IKEV2_KEY_ERROR = 201,
++    CA_ERROR = 202,
++    PASSWORD_ERROR = 203,
++    IKEV1_KEY_ERROR = 204,
++};
++
+ int32_t SendRequest(char *stage, int32_t state);
+ 
+ #ifdef __cplusplus
+diff --git a/misc.c b/misc.c
+index 322af26..f0191cc 100644
+--- a/misc.c
++++ b/misc.c
+@@ -28,6 +28,9 @@
+ #endif
+ #include <netinet/in.h>
+ #include "l2tp.h"
++#ifdef SUPPORT_SYSVPN_DEBUG
++#include <time.h>
++#endif // SUPPORT_SYSVPN_DEBUG
+ 
+ /* prevent deadlock that occurs when a signal handler, which interrupted a
+  * call to syslog(), attempts to call syslog(). */
+@@ -51,6 +54,48 @@ void init_log()
+     }
+ }
+ 
++#ifdef SUPPORT_SYSVPN_DEBUG
++static void get_time_stamp(char * timestr, int len)
++{
++    if (len < 128) {
++        return;
++    }
++    struct tm tm;
++    struct timeval tv;
++    time_t s;
++    u_int ms = 0;
++
++    gettimeofday(&tv, NULL);
++    s = tv.tv_sec;
++    ms = tv.tv_usec / 1000;
++    localtime_r(&s, &tm);
++    strftime(timestr, len, "%b %e %T", &tm);
++    snprintf(timestr, len, "%s.%03u", timestr, ms);
++}
++
++void print_log(char * info)
++{
++    FILE *file = fopen(IPSEC_PIDDIR "/xl2tpd.log", "a+");
++    if (file == NULL) {
++        perror("Error opening file");
++        return ;
++    }
++    if (!info) {
++        return;
++    }
++
++    char timestr[128];
++    char buf[2048];
++    get_time_stamp(timestr, sizeof(timestr));
++    snprintf(buf, sizeof(buf), "%s %s", timestr, info);
++    fprintf(file, "%s", buf);
++    if (file!= NULL) {
++        fclose(file);
++        file = NULL;
++    }
++}
++#endif // SUPPORT_SYSVPN_DEBUG
++
+ void l2tp_log (int level, const char *fmt, ...)
+ {
+     char buf[2048];
+@@ -58,13 +103,16 @@ void l2tp_log (int level, const char *fmt, ...)
+     va_start (args, fmt);
+     vsnprintf (buf, sizeof (buf), fmt, args);
+     va_end (args);
+-    
++#ifdef SUPPORT_SYSVPN_DEBUG
++    print_log(buf);
++#else
+     if(gconfig.syslog) {
+ 	init_log();
+ 	SYSLOG_CALL( syslog (level, "%s", buf) );
+     } else {
+ 	fprintf(stderr, "xl2tpd[%d]: %s", getpid(), buf);
+     }
++#endif // SUPPORT_SYSVPN_DEBUG
+ }
+ 
+ void set_error (struct call *c, int error, const char *fmt, ...)
+@@ -150,6 +198,54 @@ void bufferDump (unsigned char *buf, int buflen)
+     }
+ }
+ 
++#ifdef SUPPORT_SYSVPN_DEBUG
++void do_packet_dump (struct buffer *buf)
++{
++    if (!buf || !buf->start || buf->len == 0)
++    {
++        printf("Invalid buffer!\n");
++        return;
++    }
++
++    size_t hex_part_len = buf->len * 3 + 1;  // "XX " * len + '\0'
++    size_t ascii_part_len = buf->len + 1;     // ascii + '\0'
++
++    // make sure the header string is same here.
++    size_t header_len = strlen("DEBUG packet dump: \nHEX: { ") + strlen("}\nASCII: { ") + strlen("}\n");
++    size_t total_len = header_len + hex_part_len + ascii_part_len;
++
++    // malloc output buffer
++    char *output = malloc(total_len);
++    if (!output) {
++        perror("malloc failed");
++        return;
++    }
++
++    // HEX part
++    char *ptr = output;
++    ptr += sprintf(ptr, "DEBUG packet dump: \nHEX: { ");
++
++    unsigned char *c = buf->start;
++    for (size_t x = 0; x < buf->len; x++) {
++        ptr += sprintf(ptr, "%.2X ", *c++);
++    }
++
++    // ASCII part
++    ptr += sprintf(ptr, "}\nASCII: { ");
++    c = buf->start;
++    for (size_t x = 0; x < buf->len; x++) {
++        *ptr++ = (*c > 31 && *c < 127) ? *c : ' ';
++        c++;
++    }
++    ptr += sprintf(ptr, "}\n");
++
++    l2tp_log(LOG_DEBUG, "%s", output);
++
++    // free output buffer
++    free(output);
++}
++#else
++
+ void do_packet_dump (struct buffer *buf)
+ {
+     size_t x;
+@@ -176,6 +272,7 @@ void do_packet_dump (struct buffer *buf)
+     }
+     printf ("}\n");
+ }
++#endif // SUPPORT_SYSVPN_DEBUG
+ 
+ void swaps (void *buf_v, int len)
+ {
+diff --git a/misc.h b/misc.h
+index b8da0a9..1137f5a 100644
+--- a/misc.h
++++ b/misc.h
+@@ -43,9 +43,11 @@ struct ppp_opts
+ };
+ 
+ #define IPADDY(a) inet_ntoa(*((struct in_addr *)&(a)))
+-
++#ifdef SUPPORT_SYSVPN_DEBUG
++#define DEBUG 1
++#else
+ #define DEBUG c ? c->debug || t->debug : t->debug
+-
++#endif // SUPPORT_SYSVPN_DEBUG
+ #ifdef USE_SWAPS_INSTEAD
+ #define SWAPS(a) ((((a) & 0xFF) << 8 ) | (((a) >> 8) & 0xFF))
+ #ifdef htons
+diff --git a/network.c b/network.c
+index 40fba1f..cd68bfa 100644
+--- a/network.c
++++ b/network.c
+@@ -37,6 +37,11 @@ int server_socket;              /* Server socket */
+ int kernel_support;             /* Kernel Support there or not? */
+ #endif
+ 
++#ifdef SUPPORT_SYSVPN
++#include "ipc_request.h"
++#endif // SUPPORT_SYSVPN
++
++
+ int init_network (void)
+ {
+     long arg;
+@@ -247,6 +252,9 @@ void control_xmit (void *b)
+                      t->ourtid);
+                 t->self->needclose = 0;
+                 t->self->closing = -1;
++#ifdef SUPPORT_SYSVPN
++                SendRequest("connect", CONNECT_TIME_OUT);
++#endif // SUPPORT_SYSVPN
+             }
+             else
+             {
+diff --git a/xl2tpd.c b/xl2tpd.c
+index 6477b77..c4f703b 100644
+--- a/xl2tpd.c
++++ b/xl2tpd.c
+@@ -43,9 +43,6 @@
+ #include <arpa/inet.h>
+ #include "l2tp.h"
+ #ifdef SUPPORT_SYSVPN
+-#include <sys/socket.h>
+-#include <sys/un.h>
+-#include <string.h>
+ #include "ipc_request.h"
+ #endif // SUPPORT_SYSVPN
+ 
+@@ -53,7 +50,7 @@
+ void WriteStageAndStatus(char *stage, int32_t status)
+ {
+   int32_t ret = SendRequest(stage, status);
+-  l2tp_log(LOG_INFO, "SendRequest %d", ret);
++  l2tp_log(LOG_INFO, "xl2tpd SendRequest %s %d  ret:%d\n", stage, status, ret);
+ }
+ #endif // SUPPORT_SYSVPN
+ 
+@@ -1495,6 +1492,9 @@ static int control_handle_lac_add_modify(FILE* resf, char* bufp){
+         /* FIXME: Should I check magic_lac_dial result somehow? */
+     }
+     write_res (resf, "%02i OK\n", 0);
++#ifdef SUPPORT_SYSVPN
++    WriteStageAndStatus("xl2tpdstart", 0);
++#endif // SUPPORT_SYSVPN
+     return 1;
+ }
+ 
+-- 
+2.34.1
+

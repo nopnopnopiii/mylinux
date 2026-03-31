@@ -1,0 +1,17 @@
+
+# Copyright (c) Huawei Technologies Co., Ltd. 2025-2025. All rights reserved.
+# Description: HMbuild for libhmhdpe
+# Author: 2012 CSPL
+# Create: Wed May 14 16:45:00 2025
+
+cflags-.-y: -Wno-missing-field-initializers
+src-y: hdpe.c
+src-y: hdpe_service.c
+src-y: hdpe_evaluator.c
+src-y: hdpe_match.c
+src-y: hdpe_policy_ops.c
+src-y: hdpe_graph_sanity_check.c
+src-y: hdpe_radix_sanity_check.c
+src-y: hdpe_socket.c
+
+# vim:ts=4:sw=4:expandtab

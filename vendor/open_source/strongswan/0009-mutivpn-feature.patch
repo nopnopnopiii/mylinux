@@ -1,0 +1,898 @@
+From 22c738c95f242e8a94f0daf4b55ba81289998629 Mon Sep 17 00:00:00 2001
+From: h00852261 <h00852261@notesmail.huawei.com/>
+Date: Fri, 15 Aug 2025 18:03:48 +0800
+Subject: [PATCH] [Init] modify open source strongswan
+
+TicketNo:DTS2025081311758
+Description:add bdreport
+Team:OTHERS
+Feature or Bugfix:Bugfix
+Binary Source:No
+PrivateCode(Yes/No):No
+
+Change-Id: I898b5f21d8e11f2729ce3969f713eae561c78513
+---
+ src/_updown/_updown.in                        |  16 ---
+ src/ipsec/_ipsec.in                           |  74 ++++++++-----
+ src/libcharon/daemon.c                        |  44 +++++++-
+ src/libcharon/keystore/keystore.c             |   1 +
+ .../plugins/resolve/resolve_handler.c         |  13 +++
+ src/libcharon/plugins/stroke/stroke_control.c |   4 +-
+ .../plugins/updown/updown_listener.c          |  71 ++++++++++++
+ src/libcharon/sa/ike_sa.c                     |   7 ++
+ src/libcharon/sa/ikev1/tasks/informational.c  |   8 ++
+ .../authenticators/pubkey_authenticator.c     |   6 +
+ src/libcharon/sa/ikev2/tasks/ike_auth.c       |   6 +
+ .../netmanager/include/ipc_request.h          |  10 ++
+ .../netmanager/include/net_manager_api.h      |   2 +
+ .../netmanager/src/ipc_request.cpp            |  43 ++++++--
+ .../netmanager/src/net_manager_log.c          |   2 +-
+ src/libstrongswan/utils/ipc_request.cpp       | 103 ------------------
+ src/starter/starterstroke.c                   |   7 ++
+ src/swanctl/commands/load_creds.c             |  76 +++++++++++++
+ src/swanctl/swanctl.c                         |   7 +-
+ 19 files changed, 333 insertions(+), 167 deletions(-)
+ delete mode 100644 src/libstrongswan/utils/ipc_request.cpp
+
+diff --git a/src/_updown/_updown.in b/src/_updown/_updown.in
+index 59bf9e1fb..afe20e99e 100644
+--- a/src/_updown/_updown.in
++++ b/src/_updown/_updown.in
+@@ -348,14 +348,6 @@ up-client:iptables)
+ 	      "+ $PLUTO_PEER_ID $PLUTO_PEER_CLIENT == $PLUTO_PEER -- $PLUTO_ME == $PLUTO_MY_CLIENT"
+ 	  fi
+ 	fi
+-	if command -v ip >/dev/null 2>&1; then
+-		ip route add table 97 default dev ipsec0
+-		ip rule add from $PLUTO_PEER_CLIENT lookup 97
+-		ip rule add to $PLUTO_PEER_CLIENT lookup 97
+-		ip route add to $PLUTO_PEER via $PLUTO_ME table 96
+-		ip rule add from $PLUTO_PEER lookup 96
+-		ip rule add to $PLUTO_PEER lookup 96
+-	fi
+ 	;;
+ down-client:iptables)
+ 	# connection to client subnet, with (left/right)firewall=yes, going down
+@@ -406,14 +398,6 @@ down-client:iptables)
+ 	      "- $PLUTO_PEER_ID $PLUTO_PEER_CLIENT == $PLUTO_PEER -- $PLUTO_ME == $PLUTO_MY_CLIENT"
+ 	  fi
+ 	fi
+-	if command -v ip >/dev/null 2>&1; then
+-		ip rule delete from $PLUTO_PEER_CLIENT lookup 97
+-		ip rule delete to $PLUTO_PEER_CLIENT lookup 97
+-		ip route delete table 97 default dev ipsec0
+-		ip rule delete to $PLUTO_PEER lookup 96
+-		ip rule delete from $PLUTO_PEER lookup 96
+-		ip route delete to $PLUTO_PEER via $PLUTO_ME table 96
+-	fi
+ 	;;
+ #
+ # IPv6
+diff --git a/src/ipsec/_ipsec.in b/src/ipsec/_ipsec.in
+index 2c5fa0680..5a44dbad4 100644
+--- a/src/ipsec/_ipsec.in
++++ b/src/ipsec/_ipsec.in
+@@ -249,34 +249,6 @@ status|statusall)
+ 	;;
+ stop)
+ 	# stopping a not-running service is considered as success
+-	if [ -e $XL2TPD_PID ]
+-	then
+-		echo "Stopping xl2tpd ..." >&2
+-		xl2tpd_pid=`cat $XL2TPD_PID`
+-		if [ -n "$xl2tpd_pid" ]
+-		then
+-			kill $xl2tpd_pid 2>/dev/null
+-			loop=110
+-			while [ $loop -gt 0 ] ; do
+-				kill -0 $xl2tpd_pid 2>/dev/null || break
+-				sleep 0.1 2>/dev/null
+-				if [ $? -ne 0 ]
+-				then
+-					sleep 1
+-					loop=$(($loop - 9))
+-				fi
+-				loop=$(($loop - 1))
+-			done
+-			if [ $loop -le 0 ]
+-			then
+-				kill -KILL $xl2tpd_pid 2>/dev/null
+-				rm -f $XL2TPD_PID
+-			fi
+-		fi
+-	else
+-		echo "Stopping xl2tpd ignored: xl2tpd is not running" >&2
+-	fi
+-
+ 	if [ -e $IPSEC_STARTER_PID ]
+ 	then
+ 		echo "Stopping strongSwan IPsec..." >&2
+@@ -353,7 +325,20 @@ version|--version)
+ l2tpctl)
+ 	shift
+ 	touch ${IPSEC_PIDDIR}/l2tp-control
+-	echo "c myVPN" > ${IPSEC_PIDDIR}/l2tp-control
++	echo "c $1" > ${IPSEC_PIDDIR}/l2tp-control
++	exit 0
++	;;
++stopl2tp)
++	shift
++	echo "d $1" > ${IPSEC_PIDDIR}/l2tp-control
++	exit 0
++	;;
++setl2tp)
++	shift
++	input_config="$@"
++	exact_config="${input_config#\"}"
++	exact_config="${exact_config%\"}"
++	echo "a $exact_config" > ${IPSEC_PIDDIR}/l2tp-control
+ 	exit 0
+ 	;;
+ swanctl)
+@@ -362,6 +347,37 @@ swanctl)
+ 	exit 0
+ 	;;
+ xl2tpd)
++	echo "Stopping xl2tpd first if existed ..." >&2
++	if [ -e ${IPSEC_PIDDIR}/l2tp-control ]
++	then
++		echo "delete l2tp-control as existed..." >&2
++		rm -f ${IPSEC_PIDDIR}/l2tp-control
++	fi
++	if [ -e $XL2TPD_PID ]
++	then
++		xl2tpd_pid=`cat $XL2TPD_PID`
++		echo "Stopping xl2tpd $xl2tpd_pid ..." >&2
++		if [ -n "$xl2tpd_pid" ]
++		then
++			kill $xl2tpd_pid 2>/dev/null
++			loop=110
++			while [ $loop -gt 0 ] ; do
++				kill -0 $xl2tpd_pid 2>/dev/null || break
++				sleep 0.1 2>/dev/null
++				if [ $? -ne 0 ]
++				then
++					sleep 1
++					loop=$(($loop - 9))
++				fi
++				loop=$(($loop - 1))
++			done
++			if [ $loop -le 0 ]
++			then
++				kill -KILL $xl2tpd_pid 2>/dev/null
++				rm -f $XL2TPD_PID
++			fi
++		fi
++	fi
+ 	shift
+ 	exec $IPSEC_SBINDIR/xl2tpd "$@"
+ 	exit 0
+diff --git a/src/libcharon/daemon.c b/src/libcharon/daemon.c
+index 04889a1c5..2ebe0095c 100644
+--- a/src/libcharon/daemon.c
++++ b/src/libcharon/daemon.c
+@@ -484,16 +484,48 @@ static void load_sys_logger(private_daemon_t *this, char *facility,
+ 	charon->bus->add_logger(charon->bus, &sys_logger->logger);
+ }
+ 
++#ifdef SUPPORT_SYSVPN_DEBUG
++/**
++ * Load the given file logger configured in strongswan.conf,
++ * and set the default log levels for the groups.
++ */
++static void load_vpn_logger(private_daemon_t *this, linked_list_t *current_loggers)
++{
++	file_logger_t *file_logger;
++	debug_t group;
++	bool add_ms, ike_name, log_level, flush_line, append;
++	char *time_format, *filename;
++
++	time_format = "%b %e %T";
++	add_ms = true;
++	ike_name = true;
++	log_level = true;
++	flush_line = true;
++	append = false;
++	filename = IPSEC_PIDDIR "/charon.log";
++	file_logger = add_file_logger(this, filename, current_loggers);
++	if (!file_logger)
++	{
++		return;
++	}
++
++	file_logger->set_options(file_logger, time_format, add_ms, ike_name, log_level);
++	file_logger->open(file_logger, flush_line, append);
++
++	for (group = 0; group < DBG_MAX; group++)
++	{
++		file_logger->set_level(file_logger, group, 4);
++	}
++	charon->bus->add_logger(charon->bus, &file_logger->logger);
++}
++#endif // SUPPORT_SYSVPN_DEBUG
++
+ /**
+  * Load the given file logger configured in strongswan.conf
+  */
+ static void load_file_logger(private_daemon_t *this, char *section,
+ 							 linked_list_t *current_loggers)
+ {
+-#ifndef SUPPORT_SYSVPN_DEBUG
+-    return; // disable file logger
+-#endif // SUPPORT_SYSVPN_DEBUG
+-
+ 	file_logger_t *file_logger;
+ 	debug_t group;
+ 	level_t def;
+@@ -590,10 +622,14 @@ METHOD(daemon_t, load_loggers, void,
+ 
+ 	enumerator = lib->settings->create_section_enumerator(lib->settings,
+ 														"%s.filelog", lib->ns);
++#ifdef SUPPORT_SYSVPN_DEBUG
++	load_vpn_logger(this, current_loggers);
++#else
+ 	while (enumerator->enumerate(enumerator, &target))
+ 	{
+ 		load_file_logger(this, target, current_loggers);
+ 	}
++#endif // SUPPORT_SYSVPN_DEBUG
+ 	enumerator->destroy(enumerator);
+ 
+ 	for (i = 0; i < custom_logger_count; ++i)
+diff --git a/src/libcharon/keystore/keystore.c b/src/libcharon/keystore/keystore.c
+index 0982ea0e2..0545ae3c2 100644
+--- a/src/libcharon/keystore/keystore.c
++++ b/src/libcharon/keystore/keystore.c
+@@ -204,6 +204,7 @@ status_t keystore_ikev2_sign(ike_sa_t *ike_sa, chunk_t ike_sa_init, char *reserv
+ static int RSA_padding_add_PKCS1_type_1(unsigned char *to, int tlen,
+ 										const unsigned char *from, int flen)
+ {
++	DBG1(DBG_IKE, "RSA_padding_add_PKCS1_type_1");
+ 	int j;
+ 	unsigned char *p;
+ 
+diff --git a/src/libcharon/plugins/resolve/resolve_handler.c b/src/libcharon/plugins/resolve/resolve_handler.c
+index f93371a88..ee1fc646c 100644
+--- a/src/libcharon/plugins/resolve/resolve_handler.c
++++ b/src/libcharon/plugins/resolve/resolve_handler.c
+@@ -154,7 +154,11 @@ static bool write_nameservers(private_resolve_handler_t *this,
+ 	{
+ 		fclose(in);
+ 	}
++#ifdef SUPPORT_SYSVPN
++	return true;
++#else
+ 	return handled;
++#endif // SUPPORT_SYSVPN
+ }
+ 
+ /**
+@@ -264,6 +268,15 @@ METHOD(attribute_handler_t, handle, bool,
+ 	}
+ 
+ 	this->mutex->lock(this->mutex);
++#ifdef SUPPORT_SYSVPN
++	extern linked_list_t *global_dns_servers;
++	if (!global_dns_servers)
++	{
++		global_dns_servers = linked_list_create();
++	}
++	host_t *temp = addr->clone(addr);
++	global_dns_servers->insert_last(global_dns_servers, temp);
++#endif // SUPPORT_SYSVPN
+ 	found = this->servers->get(this->servers, addr);
+ 	if (!found)
+ 	{
+diff --git a/src/libcharon/plugins/stroke/stroke_control.c b/src/libcharon/plugins/stroke/stroke_control.c
+index 6705e561b..171da8ad4 100644
+--- a/src/libcharon/plugins/stroke/stroke_control.c
++++ b/src/libcharon/plugins/stroke/stroke_control.c
+@@ -136,7 +136,7 @@ static void charon_initiate(private_stroke_control_t *this, peer_cfg_t *peer_cfg
+ 				fprintf(out, "connection '%s' not established after %dms, "
+ 						"detaching\n", msg->initiate.name, this->timeout);
+ #ifdef SUPPORT_SYSVPN
+-				NotifyConnectStatus("connect", 200);
++				NotifyConnectStatus("connect", 300);
+ #endif // SUPPORT_SYSVPN
+ 				break;
+ 			default:
+@@ -144,7 +144,7 @@ static void charon_initiate(private_stroke_control_t *this, peer_cfg_t *peer_cfg
+ 				fprintf(out, "establishing connection '%s' failed\n",
+ 						msg->initiate.name);
+ #ifdef SUPPORT_SYSVPN
+-				NotifyConnectStatus("connect", 201);
++				NotifyConnectStatus("connect", 301);
+ #endif // SUPPORT_SYSVPN
+ 				break;
+ 		}
+diff --git a/src/libcharon/plugins/updown/updown_listener.c b/src/libcharon/plugins/updown/updown_listener.c
+index f4ab964e9..b8e2216f5 100644
+--- a/src/libcharon/plugins/updown/updown_listener.c
++++ b/src/libcharon/plugins/updown/updown_listener.c
+@@ -28,6 +28,9 @@
+ 
+ typedef struct private_updown_listener_t private_updown_listener_t;
+ 
++#ifdef SUPPORT_SYSVPN
++linked_list_t *global_dns_servers = NULL;
++#endif // SUPPORT_SYSVPN
+ /**
+  * Private data of an updown_listener_t object.
+  */
+@@ -249,6 +252,24 @@ static char* get_port(traffic_selector_t *me, traffic_selector_t *other,
+ 	return port_buf;
+ }
+ 
++#ifdef SUPPORT_SYSVPN
++static void cleanup_global_dns_servers()
++{
++    if (global_dns_servers)
++    {
++        enumerator_t *enumerator = global_dns_servers->create_enumerator(global_dns_servers);
++        host_t *addr;
++        while (enumerator->enumerate(enumerator, &addr))
++        {
++            addr->destroy(addr);
++        }
++        enumerator->destroy(enumerator);
++        global_dns_servers->destroy(global_dns_servers);
++        global_dns_servers = NULL;
++    }
++}
++#endif // SUPPORT_SYSVPN
++
+ /**
+  * Invoke the updown script once for given traffic selectors
+  */
+@@ -322,6 +343,56 @@ static void invoke_once(private_updown_listener_t *this, ike_sa_t *ike_sa,
+ 					  "by next larger subnet", my_ts);
+ 	}
+ 	push_env(envp, countof(envp), "PLUTO_MY_CLIENT=%+H/%u", host, mask);
++#ifdef SUPPORT_SYSVPN
++	#define	MASK_STR_LEN	16
++	char host_config[BUFSIZ] = {0};
++	if (up)
++	{
++		char mask_str[MASK_STR_LEN] = {0};
++		uint32_t mask_bits = 0xFFFFFFFF << (32 - mask);
++		uint8_t *bytes = (uint8_t *)&mask_bits;
++		snprintf(mask_str, MASK_STR_LEN, "%u.%u.%u.%u", bytes[0], bytes[1], bytes[2], bytes[3]);
++
++		enumerator_t *enumerator = global_dns_servers->create_enumerator(global_dns_servers);
++		host_t *dns1 = NULL;
++		host_t *dns2 = NULL;
++		char dns_primary[32] = {0};
++		char dns_secondary[32] = {0};
++		if (enumerator->enumerate(enumerator, &dns1))
++		{
++			DBG1(DBG_IKE, "First DNS: %H", dns1);
++			snprintf(dns_primary, sizeof(dns_primary), "%H", dns1);
++
++			if (enumerator->enumerate(enumerator, &dns2))
++			{
++				DBG1(DBG_IKE, "Second DNS: %H", dns2);
++				snprintf(dns_secondary, sizeof(dns_secondary), "%H", dns2);
++			}
++		}
++		sprintf(host_config,
++			"{\"updateconfig\":{"
++				"\"address\":\"%+H\","
++				"\"netmask\":\"%s\","
++				"\"mtu\":%d,"
++				"\"phyifname\":\"%s\","
++				"\"primarydns\":\"%s\","
++				"\"secondarydns\":\"%s\""
++			"}}\n",
++			host,          // %+H
++			mask_str,      // %s (netmask)
++			1500,          // %d (mtu)
++			iface,         // %s (phyifname)
++			dns_primary,    // %s (primarydns)
++			dns_secondary   // %s (secondarydns)
++		);
++		cleanup_global_dns_servers();
++	}
++	else
++	{
++		sprintf(host_config, "{\"disconnect\":{\"address\":\"%+H\"}}\n", host);
++	}
++	NotifyConnectStatus(host_config, 0);
++#endif
+ 	host->destroy(host);
+ 	push_env(envp, countof(envp), "PLUTO_MY_PORT=%s",
+ 			 get_port(my_ts, other_ts, port_buf, TRUE));
+diff --git a/src/libcharon/sa/ike_sa.c b/src/libcharon/sa/ike_sa.c
+index 758a4cdba..1f44f0d7e 100644
+--- a/src/libcharon/sa/ike_sa.c
++++ b/src/libcharon/sa/ike_sa.c
+@@ -60,6 +60,9 @@
+ #include <sa/ikev2/tasks/ike_reauth_complete.h>
+ #include <sa/ikev2/tasks/ike_redirect.h>
+ #include <credentials/sets/auth_cfg_wrapper.h>
++#ifdef SUPPORT_SYSVPN
++#include "ipc_request.h"
++#endif //SUPPORT_SYSVPN
+ 
+ #ifdef ME
+ #include <sa/ikev2/tasks/ike_me.h>
+@@ -2474,6 +2477,10 @@ METHOD(ike_sa_t, retransmit, status_t,
+ 			}
+ 			DBG1(DBG_IKE, "establishing IKE_SA failed, peer not responding");
+ 
++#ifdef SUPPORT_SYSVPN
++		    NotifyConnectStatus("connect", CONNECT_TIME_OUT);
++#endif // SUPPORT_SYSVPN
++
+ 			if (this->version == IKEV1 && array_count(this->child_sas))
+ 			{
+ 				enumerator_t *enumerator;
+diff --git a/src/libcharon/sa/ikev1/tasks/informational.c b/src/libcharon/sa/ikev1/tasks/informational.c
+index f89770753..c74683562 100644
+--- a/src/libcharon/sa/ikev1/tasks/informational.c
++++ b/src/libcharon/sa/ikev1/tasks/informational.c
+@@ -21,6 +21,9 @@
+ #include <sa/ikev1/tasks/quick_delete.h>
+ 
+ #include <encoding/payloads/delete_payload.h>
++#ifdef SUPPORT_SYSVPN
++#include "ipc_request.h"
++#endif //SUPPORT_SYSVPN
+ 
+ typedef struct private_informational_t private_informational_t;
+ 
+@@ -133,6 +136,11 @@ METHOD(task_t, process_r, status_t,
+ 				{
+ 					DBG1(DBG_IKE, "received %N error notify",
+ 						 notify_type_names, type);
++#ifdef SUPPORT_SYSVPN
++                    if (type == AUTHENTICATION_FAILED) {
++						NotifyConnectStatus("connect", IKEV1_KEY_ERROR);
++					}
++#endif // SUPPORT_SYSVPN
+ 					if (this->ike_sa->get_state(this->ike_sa) == IKE_CONNECTING)
+ 					{	/* only critical during main mode */
+ 						status = FAILED;
+diff --git a/src/libcharon/sa/ikev2/authenticators/pubkey_authenticator.c b/src/libcharon/sa/ikev2/authenticators/pubkey_authenticator.c
+index 842898e5d..0e83410d6 100644
+--- a/src/libcharon/sa/ikev2/authenticators/pubkey_authenticator.c
++++ b/src/libcharon/sa/ikev2/authenticators/pubkey_authenticator.c
+@@ -25,6 +25,9 @@
+ #include <asn1/oid.h>
+ #include <collections/array.h>
+ #include <credentials/certificates/x509.h>
++#ifdef SUPPORT_SYSVPN
++#include "ipc_request.h"
++#endif //SUPPORT_SYSVPN
+ 
+ typedef struct private_pubkey_authenticator_t private_pubkey_authenticator_t;
+ 
+@@ -690,6 +693,9 @@ METHOD(authenticator_t, process, status_t,
+ 	{
+ 		DBG1(DBG_IKE, "no trusted %N public key found for '%Y'",
+ 			 key_type_names, key_type, id);
++#ifdef SUPPORT_SYSVPN
++		NotifyConnectStatus("connect", CA_ERROR);
++#endif // SUPPORT_SYSVPN
+ 	}
+ 	return status;
+ }
+diff --git a/src/libcharon/sa/ikev2/tasks/ike_auth.c b/src/libcharon/sa/ikev2/tasks/ike_auth.c
+index a743c3f7f..c73ac49ad 100644
+--- a/src/libcharon/sa/ikev2/tasks/ike_auth.c
++++ b/src/libcharon/sa/ikev2/tasks/ike_auth.c
+@@ -28,6 +28,9 @@
+ #include <sa/ikev2/keymat_v2.h>
+ #include <sa/ikev2/authenticators/eap_authenticator.h>
+ #include <processing/jobs/delete_ike_sa_job.h>
++#ifdef SUPPORT_SYSVPN
++#include "ipc_request.h"
++#endif //SUPPORT_SYSVPN
+ 
+ typedef struct private_ike_auth_t private_ike_auth_t;
+ 
+@@ -1328,6 +1331,9 @@ METHOD(task_t, process_i, status_t,
+ 					{
+ 						DBG1(DBG_IKE, "received %N notify error",
+ 							 notify_type_names, type);
++#ifdef SUPPORT_SYSVPN
++						NotifyConnectStatus("connect", IKEV2_KEY_ERROR);
++#endif // SUPPORT_SYSVPN
+ 						enumerator->destroy(enumerator);
+ 						charon->bus->alert(charon->bus, ALERT_LOCAL_AUTH_FAILED);
+ 						return FAILED;
+diff --git a/src/libstrongswan/netmanager/include/ipc_request.h b/src/libstrongswan/netmanager/include/ipc_request.h
+index f9a2ee056..1873bf6a5 100644
+--- a/src/libstrongswan/netmanager/include/ipc_request.h
++++ b/src/libstrongswan/netmanager/include/ipc_request.h
+@@ -29,6 +29,16 @@ enum IpsecVpnCertType : int32_t {
+     SWAN_CTL_CONF,
+     OPTIONS_L2TP_CLIENT_CONF,
+     L2TP_IPSEC_SECRETS_CONF,
++    PKCS12_DATA,
++    PKCS12_PASSWD,
++};
++
++enum VpnErrorCode : int32_t {
++    CONNECT_TIME_OUT = 200,
++    IKEV2_KEY_ERROR = 201,
++    CA_ERROR = 202,
++    PASSWORD_ERROR = 203,
++    IKEV1_KEY_ERROR = 204,
+ };
+ 
+ int32_t NotifyConnectStage(char *stage, int32_t state);
+diff --git a/src/libstrongswan/netmanager/include/net_manager_api.h b/src/libstrongswan/netmanager/include/net_manager_api.h
+index 1e97e21ee..484e200b8 100644
+--- a/src/libstrongswan/netmanager/include/net_manager_api.h
++++ b/src/libstrongswan/netmanager/include/net_manager_api.h
+@@ -20,8 +20,10 @@
+ #include <stdint.h>
+ 
+ #include "ipc_request.h"
++#include "net_manager_log.h"
+ 
+ #define IPSECCONFFILE IPSEC_PIDDIR "/ipsec.conf"
++#define BUFSIZE_VPN (1024 * 20)
+ 
+ void NotifyConnectStatus(char *stage, int32_t status);
+ uint32_t LoadVpnCertUri(enum IpsecVpnCertType type, uint8_t *certUrl, uint32_t srcSize);
+diff --git a/src/libstrongswan/netmanager/src/ipc_request.cpp b/src/libstrongswan/netmanager/src/ipc_request.cpp
+index 895f1d2e9..24eabb80c 100644
+--- a/src/libstrongswan/netmanager/src/ipc_request.cpp
++++ b/src/libstrongswan/netmanager/src/ipc_request.cpp
+@@ -24,19 +24,44 @@ using namespace OHOS::NetManagerStandard;
+ 
+ int32_t NotifyConnectStage(char *stage, int32_t state)
+ {
++#ifdef SUPPORT_SYSVPN_DEBUG
++    NET_LOG_I("stage:%s state:%d", stage, state);
++#endif // SUPPORT_SYSVPN_DEBUG
+     return NetworkVpnClient::GetInstance().NotifyConnectStage(std::string(stage), state);
+ }
+ 
+ int32_t GetSysVpnCertUri(enum IpsecVpnCertType type, uint8_t *certUrl, uint32_t srcSize)
+ {
+-    std::string uri;
+-    int32_t ret = NetworkVpnClient::GetInstance().GetSysVpnCertUri(type, uri);
+-    if (ret != 0) {
+-        return 0;
++#ifdef SUPPORT_SYSVPN_DEBUG
++    NET_LOG_I("GetSysVpnCertUri -- enter type:%d srcSize:%d", type, srcSize);
++#endif // SUPPORT_SYSVPN_DEBUG
++    if (type == PKCS12_DATA || type == PKCS12_PASSWD) {
++        std::vector<int8_t> data;
++        int32_t ret = NetworkVpnClient::GetInstance().GetVpnCertData(type, data);
++        if (ret != 0) {
++            return 0;
++        }
++#ifdef SUPPORT_SYSVPN_DEBUG
++        NET_LOG_I("GetSysVpnCertUri strlen:%d ", data.size());
++#endif // SUPPORT_SYSVPN_DEBUG
++        uint32_t size = data.size();
++        size = size < srcSize ? size : srcSize;
++        (void)memset_s(certUrl, size, 0, size);
++        memcpy_s(certUrl, size, data.data(), size);
++        return size;
++    } else {
++        std::string uri;
++        int32_t ret = NetworkVpnClient::GetInstance().GetSysVpnCertUri(type, uri);
++        if (ret != 0) {
++            return 0;
++        }
++        uint32_t size = strlen(uri.c_str());
++#ifdef SUPPORT_SYSVPN_DEBUG
++        NET_LOG_I("GetSysVpnCertUri strlen:%d uri:%s", size, uri.c_str());
++#endif // SUPPORT_SYSVPN_DEBUG
++        size = size < srcSize ? size : srcSize;
++        (void)memset_s(certUrl, srcSize, 0, srcSize);
++        memcpy_s(certUrl, srcSize, (uint8_t *)(uri.c_str()), size);
++        return size;
+     }
+-    uint32_t size = strlen(uri.c_str());
+-    size = size < srcSize ? size : srcSize;
+-    (void)memset_s(certUrl, srcSize, 0, srcSize);
+-    memcpy_s(certUrl, srcSize, (uint8_t *)(uri.c_str()), size);
+-    return size;
+ }
+diff --git a/src/libstrongswan/netmanager/src/net_manager_log.c b/src/libstrongswan/netmanager/src/net_manager_log.c
+index 940539e7d..7b62ba1d0 100644
+--- a/src/libstrongswan/netmanager/src/net_manager_log.c
++++ b/src/libstrongswan/netmanager/src/net_manager_log.c
+@@ -18,7 +18,7 @@
+ #include "hilog/log.h"
+ #include "securec.h"
+ 
+-#define MAX_LOG_BUFF_LEN 512
++#define MAX_LOG_BUFF_LEN (1024 * 10)
+ 
+ void NetLog(uint32_t logLevel, const char *funcName, uint32_t lineNo, const char *format, ...)
+ {
+diff --git a/src/libstrongswan/utils/ipc_request.cpp b/src/libstrongswan/utils/ipc_request.cpp
+deleted file mode 100644
+index 4c97b5774..000000000
+--- a/src/libstrongswan/utils/ipc_request.cpp
++++ /dev/null
+@@ -1,103 +0,0 @@
+-/*
+- * Copyright (c) 2024 Huawei Device Co., Ltd.
+- * Licensed under the Apache License, Version 2.0 (the "License");
+- * you may not use this file except in compliance with the License.
+- * You may obtain a copy of the License at
+- *
+- *    http://www.apache.org/licenses/LICENSE-2.0
+- *
+- * Unless required by applicable law or agreed to in writing, software
+- * distributed under the License is distributed on an "AS IS" BASIS,
+- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+- * See the License for the specific language governing permissions and
+- * limitations under the License.
+- */
+-
+-#include "ipc_request.h"
+-
+-#include <chrono>
+-#include <string>
+-#include <thread>
+-
+-#include "securec.h"
+-#include "ipc_load_sa.h"
+-#include "iservice_registry.h"
+-#include "system_ability_definition.h"
+-
+-using namespace std;
+-using namespace OHOS;
+-
+-namespace {
+-    constexpr int SA_ID_VPN_SERVICE = COMM_VPN_MANAGER_SYS_ABILITY_ID;
+-    constexpr int CMD_NOTIFY_CONNECT_STAGE = 14;
+-    constexpr uint32_t MAX_SA_BOOT_DELAY_TIME = 30;
+-    const std::u16string SA_VPN_SERVICE_DESCRIPTOR = u"OHOS.NetManagerStandard.INetworkVpnService";
+-}
+-
+-static sptr<IRemoteObject> ProcessLoadSystemAbility(void)
+-{
+-    auto saManager = SystemAbilityManagerClient::GetInstance().GetSystemAbilityManager();
+-    if (saManager == nullptr) {
+-        return {};
+-    }
+-
+-    auto object = saManager->CheckSystemAbility(SA_ID_VPN_SERVICE);
+-    if (object != nullptr) {
+-        return object;
+-    }
+-
+-    string servers = "NetManager";
+-    sptr<OnDemandLoadCertManagerCallback> loadCallBack = new (std::nothrow)OnDemandLoadCertManagerCallback(servers);
+-    if (loadCallBack == nullptr) {
+-        return {};
+-    }
+-
+-    int32_t ret = saManager->LoadSystemAbility(SA_ID_VPN_SERVICE, loadCallBack);
+-    if (ret != ERR_OK) {
+-        return {};
+-    }
+-
+-    return loadCallBack->Promise();
+-}
+-
+-int32_t SendRequest(char *stage, int32_t state)
+-{
+-    uint32_t i = 0;
+-    sptr<IRemoteObject> targetProxy = ProcessLoadSystemAbility();
+-    while ((targetProxy == nullptr) && i < MAX_SA_BOOT_DELAY_TIME) {
+-        std::this_thread::sleep_for(std::chrono::milliseconds(100)); /* 100 is time */
+-        i++;
+-    }
+-
+-    targetProxy = ProcessLoadSystemAbility();
+-    if (targetProxy == nullptr) {
+-        return -1;
+-    }
+-
+-    MessageParcel data;
+-    MessageParcel reply;
+-    MessageOption option = MessageOption::TF_SYNC;
+-
+-    data.WriteInterfaceToken(SA_VPN_SERVICE_DESCRIPTOR);
+-    data.WriteString(stage);
+-    data.WriteInt32(state);
+-
+-    int error = targetProxy->SendRequest(static_cast<uint32_t>(CMD_NOTIFY_CONNECT_STAGE), data, reply, option);
+-    return error;
+-}
+-
+-void OnDemandLoadCertManagerCallback::OnLoadSystemAbilitySuccess(int32_t systemAbilityId,
+-    const sptr<IRemoteObject> &remoteObject)
+-{
+-    promise_.set_value(remoteObject);
+-}
+-
+-void OnDemandLoadCertManagerCallback::OnLoadSystemAbilityFail(int32_t systemAbilityId)
+-{
+-    promise_.set_value(nullptr);
+-}
+-
+-sptr<IRemoteObject> OnDemandLoadCertManagerCallback::Promise(void)
+-{
+-    return promise_.get_future().get();
+-}
+diff --git a/src/starter/starterstroke.c b/src/starter/starterstroke.c
+index f4cfc15ba..b31c582f0 100644
+--- a/src/starter/starterstroke.c
++++ b/src/starter/starterstroke.c
+@@ -232,6 +232,13 @@ int starter_stroke_add_conn(starter_config_t *cfg, starter_conn_t *conn)
+ 	msg->add_conn.mark_out.mask = conn->mark_out.mask;
+ 	msg->add_conn.tfc = conn->tfc;
+ 
++#ifdef SUPPORT_SYSVPN
++	if (!conn->left.cert) {
++		DBG1(DBG_APP, "starter_stroke_add_conn: conn->left.cert=NULL");
++		conn->left.cert = "uri";
++	}
++#endif // SUPPORT_SYSVPN
++
+ 	add_end(&msg, offsetof(stroke_msg_t, add_conn.me), &conn->left);
+ 	add_end(&msg, offsetof(stroke_msg_t, add_conn.other), &conn->right);
+ 
+diff --git a/src/swanctl/commands/load_creds.c b/src/swanctl/commands/load_creds.c
+index 92e206751..7d3885882 100644
+--- a/src/swanctl/commands/load_creds.c
++++ b/src/swanctl/commands/load_creds.c
+@@ -34,6 +34,9 @@
+ #include <vici_cert_info.h>
+ #ifdef SUPPORT_SYSVPN
+ #include <cert_manager_api.h>
++#define MAX_SECRETS_CONFIG_LEN 10240
++#define MAX_SECRETS_PASSWD_LEN 128
++bool load_cert_fwk = false;
+ #endif
+ /**
+  * Context used to track loaded secrets
+@@ -222,6 +225,9 @@ static bool load_key_anytype(load_ctx_t *ctx, char *path,
+ typedef struct {
+ 	char prompt[128];
+ 	mem_cred_t *cache;
++#ifdef SUPPORT_SYSVPN
++	bool password_tried;
++#endif
+ } cb_data_t;
+ 
+ /**
+@@ -239,11 +245,51 @@ CALLBACK(password_cb, shared_key_t*,
+ 	{
+ 		return NULL;
+ 	}
++#ifdef SUPPORT_SYSVPN
++	if (load_cert_fwk && data->password_tried)
++	{
++		printf("call more once, ingone this call.\n");
++		return NULL;
++	}
++	data->password_tried = true;
++#endif
++
+ #ifdef HAVE_GETPASS
++#ifdef SUPPORT_SYSVPN
++	if (load_cert_fwk) {
++		printf("password_cb call .\n");
++		uint8_t pwd_buf[MAX_SECRETS_PASSWD_LEN];
++		memset_s(pwd_buf, MAX_SECRETS_PASSWD_LEN, 0, MAX_SECRETS_PASSWD_LEN);
++
++		int32_t len = GetSysVpnCertUri(PKCS12_PASSWD, pwd_buf, MAX_SECRETS_PASSWD_LEN);
++		if (len > 0) {
++			pwd = malloc(strlen(pwd_buf) + 1);
++			if (!pwd)
++			{
++				printf("malloc pwd buf error.\n");
++				return NULL;
++			}
++			strcpy(pwd, pwd_buf);
++		}
++		else
++		{
++			fprintf(stderr, "Failed to get vpn cert message, length: %d\n", len);
++			return NULL;
++		}
++	} else {
++		pwd = getpass(data->prompt);
++	}
++#else
+ 	pwd = getpass(data->prompt);
++#endif
+ #endif
+ 	if (!pwd || strlen(pwd) == 0)
+ 	{
++#ifdef SUPPORT_SYSVPN
++		if (load_cert_fwk) {
++			free(pwd);
++		}
++#endif
+ 		return NULL;
+ 	}
+ 	if (match_me)
+@@ -256,6 +302,11 @@ CALLBACK(password_cb, shared_key_t*,
+ 	}
+ 	shared = shared_key_create(type, chunk_clone(chunk_from_str(pwd)));
+ 	memwipe(pwd, strlen(pwd));
++#ifdef SUPPORT_SYSVPN
++	if (load_cert_fwk) {
++		free(pwd);
++	}
++#endif
+ 	/* cache secret if it is required more than once (PKCS#12) */
+ 	data->cache->add_shared(data->cache, shared, NULL);
+ 	return shared->get_ref(shared);
+@@ -436,6 +487,9 @@ static void load_keys(load_ctx_t *ctx, char *type, char *dir)
+ 	enumerator = enumerator_create_directory(dir);
+ 	if (enumerator)
+ 	{
++#ifdef SUPPORT_SYSVPN
++		load_cert_fwk = false;
++#endif
+ 		while (enumerator->enumerate(enumerator, &rel, &path, &st))
+ 		{
+ 			if (S_ISREG(st.st_mode))
+@@ -546,6 +600,9 @@ static void load_containers(load_ctx_t *ctx, char *type, char *dir)
+ 	enumerator = enumerator_create_directory(dir);
+ 	if (enumerator)
+ 	{
++#ifdef SUPPORT_SYSVPN
++		load_cert_fwk = false;
++#endif
+ 		while (enumerator->enumerate(enumerator, &rel, &path, &st))
+ 		{
+ 			if (S_ISREG(st.st_mode))
+@@ -565,6 +622,25 @@ static void load_containers(load_ctx_t *ctx, char *type, char *dir)
+ 		}
+ 		enumerator->destroy(enumerator);
+ 	}
++#ifdef SUPPORT_SYSVPN
++	else {
++		load_cert_fwk = true;
++		uint8_t cert_buf[MAX_SECRETS_CONFIG_LEN];
++		memset_s(cert_buf, MAX_SECRETS_CONFIG_LEN, 0, MAX_SECRETS_CONFIG_LEN);
++
++		int32_t len = GetSysVpnCertUri(PKCS12_DATA, cert_buf, MAX_SECRETS_CONFIG_LEN);
++		if (len > 0) {
++			u_char *map_buf = (u_char *)cert_buf;
++			size_t map_size = len;
++			chunk_t cert_map = chunk_create(map_buf, map_size);
++			load_encrypted_container(ctx, "vpn_cert.p12", dir, type, cert_map);
++		}
++		else
++		{
++			fprintf(stderr, "Failed to get vpn cert message, length: %d\n", len);
++		}
++	}
++#endif
+ }
+ 
+ /**
+diff --git a/src/swanctl/swanctl.c b/src/swanctl/swanctl.c
+index 820554763..426b9c204 100644
+--- a/src/swanctl/swanctl.c
++++ b/src/swanctl/swanctl.c
+@@ -51,9 +51,9 @@ settings_t *load_swanctl_conf(char *file)
+ 	}
+ 
+ #ifdef SUPPORT_SYSVPN
+-	uint8_t conf_buf[BUFSIZ];
+-	memset_s(conf_buf, BUFSIZ, 0, BUFSIZ);
+-	uint32_t uri_size = LoadVpnCertUri(SWAN_CTL_CONF, conf_buf, BUFSIZ);
++	uint8_t conf_buf[BUFSIZE_VPN];
++	memset_s(conf_buf, BUFSIZE_VPN, 0, BUFSIZE_VPN);
++	uint32_t uri_size = LoadVpnCertUri(SWAN_CTL_CONF, conf_buf, BUFSIZE_VPN);
+ 	cfg = settings_create_string(conf_buf);
+ #else
+ 	cfg = settings_create(file);
+@@ -62,6 +62,7 @@ settings_t *load_swanctl_conf(char *file)
+ 	if (!cfg)
+ 	{
+ 		fprintf(stderr, "parsing '%s' failed\n", file);
++		NET_LOG_E("load_swanctl_conf parsing failed");
+ 		return NULL;
+ 	}
+ 	free(swanctl_dir);
+-- 
+2.34.1
+

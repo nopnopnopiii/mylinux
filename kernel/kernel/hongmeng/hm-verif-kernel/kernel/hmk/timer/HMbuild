@@ -1,0 +1,13 @@
+# Copyright (c) Huawei Technologies Co., Ltd. 2024-2024. All rights reserved.
+# Description: HMbuild for timerkit
+# Author: Huawei OS Kernel Lab
+# Create: Sun Mar 24 00:38:35 2024
+
+subdir-y: time
+subdir-CONFIG_TIMERKIT_LEVEL_TIME: timerctl
+subdir-CONFIG_TIMERKIT_LEVEL_TIMER: timer
+
+include-.-CONFIG_TIMERKIT_LEVEL_TIMER: timer/export
+
+installinc-hmk: time/export/hmk/
+installinc-hmk: timerctl/export/hmk/

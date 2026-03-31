@@ -1,0 +1,35 @@
+# Copyright (c) Huawei Technologies Co., Ltd. 2024-2024. All rights reserved.
+# Description: HMbuild for timer usage
+# Author: Huawei OS Kernel Lab
+# Create: Sun Apr 14 10:24:18 2024
+
+src-y: timerctlkit.c
+src-y: lsyscall_gettime.c
+src-y: settime_update.c
+src-y: suspend_resume.c
+src-y: sysfast_rtc.c
+src-y: sysfast_tock_read.c
+
+src-y: legacy_compat.c
+
+src-CONFIG_BROADCAST_TIMER: idle_broadcast_timer.c
+src-CONFIG_BROADCAST_TIMER: idle_hwdogfeed_timer.c
+src-CONFIG_TIMERKIT_LEVEL_TIMER: cpu_hotplug.c
+src-CONFIG_TIMERKIT_LEVEL_TIMER: ldk_update.c
+src-CONFIG_TIMERKIT_LEVEL_TIMER: lsyscall_sleep.c
+src-CONFIG_TIMERKIT_LEVEL_TIMER: tick_timer.c
+src-CONFIG_TIMERKIT_LEVEL_TIMER: timer_slack.c
+src-CONFIG_TIMERKIT_LEVEL_TIMER: timer_usage.c
+src-CONFIG_TIMERKIT_LEVEL_TIMER: timerfd.c
+src-CONFIG_TIMERKIT_TIMER_CPUTIME: cpu_timer.c
+src-CONFIG_TIMERKIT_LEVEL_TIMER: legacy_code.c
+src-CONFIG_DOPRA_TICK: lsyscall_dopra.c
+
+cflags-legacy_compat.c-y: -D__MODULE_TAG__=hmk_timer_legacy
+cflags-idle_broadcast_timer.c-y: -D__MODULE_TAG__=hmk_timer_broadcast
+cflags-cpu_hotplug.c-y: -D__MODULE_TAG__=hmk_timer_hotplug
+cflags-lsyscall_sleep.c-y: -D__MODULE_TAG__=hmk_timer_sleep
+cflags-idle_hwdogfeed_timer.c-y: -D__MODULE_TAG__=hmk_timer_hwdogfeed
+cflags-timerctlkit.c-y: -D__MODULE_TAG__=hmk_timerctlkit
+cflags-tick_timer.c-y: -D__MODULE_TAG__=hmk_timer_tick
+cflags-settime_update.c-y: -D__MODULE_TAG__=hmk_settime_update

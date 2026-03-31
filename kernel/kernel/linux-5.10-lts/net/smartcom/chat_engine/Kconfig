@@ -1,0 +1,3 @@
+menuconfig HUAWEI_CHAT_ENGINE
+    bool "Huawei chat engine feature support"
+    default n

@@ -1,0 +1,6 @@
+# Copyright (c) Huawei Technologies Co., Ltd. 2024-2024. All rights reserved.
+# Description: HMbuild for log
+# Author: Huawei OS Kernel Lab
+# Create: Tue May  7 12:20:27 2024
+
+src-y: adapter.c

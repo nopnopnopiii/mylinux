@@ -1,0 +1,6 @@
+# HMbuild
+
+cflags-.-y: -Wno-missing-field-initializers
+src-CONFIG_BSM: bsm.c
+
+# vim:ts=4:sw=4:expandtab

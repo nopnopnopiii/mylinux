@@ -1,0 +1,7 @@
+# Copyright (c) Huawei Technologies Co., Ltd. 2021-2022. All rights reserved.
+# Description: HMbuild for libhmsrv_sec/librequester
+# Author: Huawei OS Kernel Lab
+# Create: Tue Nov 09 10:25:23 2021
+
+src-y: requester.c
+cflags-.-y: -D__MODULE_TAG__=hmsec_req

@@ -1,0 +1,46 @@
+{
+    "name": "@ohos/utf8proc",
+    "description": "free utf8proc implementation",
+    "version": "1.1.21",
+    "license": "GPL-2.1",
+    "publishAs": "code-segment",
+    "segment": {
+        "destPath": "vendor/open_source/utf8proc"
+    },
+    "dirs": {},
+    "scripts": {},
+    "licensePath": "COPYING",
+    "readmePath": {
+        "en": "README"
+    },
+    "component": {
+        "name": "utf8proc",
+        "subsystem": "open_source",
+        "syscap": [],
+        "features": [],
+        "adapted_system_type": [
+            "standard"
+        ],
+        "rom": "",
+        "ram": "",
+        "deps": {
+            "components": [],
+            "third_party": []
+        },
+        "build": {
+            "sub_component": ["//vendor/open_source/utf8proc:utf8proc"],
+            "inner_kits": [
+                {
+                    "name": "//vendor/open_source/utf8proc:utf8proc",
+                    "header": {
+                        "header_files": [
+                            "utf8proc.h"
+                        ],
+                        "header_base": "//vendor/open_source/utf8proc/include/"
+                    }
+                }
+            ],
+            "test": []
+        }
+    }
+}

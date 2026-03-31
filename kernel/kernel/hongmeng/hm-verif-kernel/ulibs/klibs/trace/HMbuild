@@ -1,0 +1,13 @@
+# Copyright (c) Huawei Technologies Co., Ltd. 2025-2025. All rights reserved.
+# Description: HMbuild
+# Author: Huawei OS Kernel Lab
+# Create: Wed Jul 23 09:04:56 2025
+
+# Add __HM_ENTIRE_RMQK__ macro to enable rmqk algorithm
+cflags-.-CONFIG_TRACEMGR: -D__HM_ENTIRE_RMQK__
+# Add __HM_RMQ_RESIZE__ macro if CONFIG_TRACEMGR=y
+cflags-.-CONFIG_TRACEMGR: -D__HM_RMQ_RESIZE__
+# Set RMQ_MAX_SIZE
+cflags-.-CONFIG_TRACEMGR: -DRMQ_MAX_SIZE=CONFIG_TRACE_SHM_SIZE_MAX
+
+src-y: trace_rmqk.c

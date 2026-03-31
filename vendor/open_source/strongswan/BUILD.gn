@@ -1,0 +1,857 @@
+# Copyright (c) 2024 Huawei Device Co., Ltd.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+import("//build/ohos.gni")
+
+# Execute the script and extract strongswan source files
+strongswan_gen_dir = "${target_gen_dir}/src"
+
+# list all strongswan source files for install.py outputs check
+# add _updown to sources_list
+sources_list = [
+  "${strongswan_gen_dir}/_updown/_updown.in",
+]
+
+# add charon to sources_list
+sources_list += [
+  "${strongswan_gen_dir}/charon/charon.c",
+]
+
+# add ipsec to sources_list
+sources_list += [
+  "${strongswan_gen_dir}/ipsec/_ipsec.in",
+]
+
+# add libcharon to sources_list
+sources_list += [
+  "${strongswan_gen_dir}/libcharon/attributes/attributes.c",
+  "${strongswan_gen_dir}/libcharon/attributes/attribute_manager.c",
+  "${strongswan_gen_dir}/libcharon/attributes/mem_pool.c",
+  "${strongswan_gen_dir}/libcharon/bus/bus.c",
+  "${strongswan_gen_dir}/libcharon/bus/listeners/file_logger.c",
+  "${strongswan_gen_dir}/libcharon/bus/listeners/sys_logger.c",
+  "${strongswan_gen_dir}/libcharon/config/backend_manager.c",
+  "${strongswan_gen_dir}/libcharon/config/child_cfg.c",
+  "${strongswan_gen_dir}/libcharon/config/ike_cfg.c",
+  "${strongswan_gen_dir}/libcharon/config/peer_cfg.c",
+  "${strongswan_gen_dir}/libcharon/control/controller.c",
+  "${strongswan_gen_dir}/libcharon/daemon.c",
+  "${strongswan_gen_dir}/libcharon/encoding/generator.c",
+  "${strongswan_gen_dir}/libcharon/encoding/message.c",
+  "${strongswan_gen_dir}/libcharon/encoding/parser.c",
+  "${strongswan_gen_dir}/libcharon/encoding/payloads/auth_payload.c",
+  "${strongswan_gen_dir}/libcharon/encoding/payloads/cert_payload.c",
+  "${strongswan_gen_dir}/libcharon/encoding/payloads/certreq_payload.c",
+  "${strongswan_gen_dir}/libcharon/encoding/payloads/configuration_attribute.c",
+  "${strongswan_gen_dir}/libcharon/encoding/payloads/cp_payload.c",
+  "${strongswan_gen_dir}/libcharon/encoding/payloads/delete_payload.c",
+  "${strongswan_gen_dir}/libcharon/encoding/payloads/eap_payload.c",
+  "${strongswan_gen_dir}/libcharon/encoding/payloads/encodings.c",
+  "${strongswan_gen_dir}/libcharon/encoding/payloads/encrypted_payload.c",
+  "${strongswan_gen_dir}/libcharon/encoding/payloads/id_payload.c",
+  "${strongswan_gen_dir}/libcharon/encoding/payloads/ike_header.c",
+  "${strongswan_gen_dir}/libcharon/encoding/payloads/ke_payload.c",
+  "${strongswan_gen_dir}/libcharon/encoding/payloads/nonce_payload.c",
+  "${strongswan_gen_dir}/libcharon/encoding/payloads/notify_payload.c",
+  "${strongswan_gen_dir}/libcharon/encoding/payloads/payload.c",
+  "${strongswan_gen_dir}/libcharon/encoding/payloads/proposal_substructure.c",
+  "${strongswan_gen_dir}/libcharon/encoding/payloads/sa_payload.c",
+  "${strongswan_gen_dir}/libcharon/encoding/payloads/traffic_selector_substructure.c",
+  "${strongswan_gen_dir}/libcharon/encoding/payloads/transform_attribute.c",
+  "${strongswan_gen_dir}/libcharon/encoding/payloads/transform_substructure.c",
+  "${strongswan_gen_dir}/libcharon/encoding/payloads/ts_payload.c",
+  "${strongswan_gen_dir}/libcharon/encoding/payloads/unknown_payload.c",
+  "${strongswan_gen_dir}/libcharon/encoding/payloads/vendor_id_payload.c",
+  "${strongswan_gen_dir}/libcharon/encoding/payloads/hash_payload.c",
+  "${strongswan_gen_dir}/libcharon/encoding/payloads/fragment_payload.c",
+  "${strongswan_gen_dir}/libcharon/kernel/kernel_interface.c",
+  "${strongswan_gen_dir}/libcharon/kernel/kernel_ipsec.c",
+  "${strongswan_gen_dir}/libcharon/kernel/kernel_net.c",
+  "${strongswan_gen_dir}/libcharon/kernel/kernel_handler.c",
+  "${strongswan_gen_dir}/libcharon/network/receiver.c",
+  "${strongswan_gen_dir}/libcharon/network/sender.c",
+  "${strongswan_gen_dir}/libcharon/network/socket.c",
+  "${strongswan_gen_dir}/libcharon/network/socket_manager.c",
+  "${strongswan_gen_dir}/libcharon/processing/jobs/acquire_job.c",
+  "${strongswan_gen_dir}/libcharon/processing/jobs/delete_child_sa_job.c",
+  "${strongswan_gen_dir}/libcharon/processing/jobs/delete_ike_sa_job.c",
+  "${strongswan_gen_dir}/libcharon/processing/jobs/migrate_job.c",
+  "${strongswan_gen_dir}/libcharon/processing/jobs/process_message_job.c",
+  "${strongswan_gen_dir}/libcharon/processing/jobs/redirect_job.c",
+  "${strongswan_gen_dir}/libcharon/processing/jobs/rekey_child_sa_job.c",
+  "${strongswan_gen_dir}/libcharon/processing/jobs/rekey_ike_sa_job.c",
+  "${strongswan_gen_dir}/libcharon/processing/jobs/retransmit_job.c",
+  "${strongswan_gen_dir}/libcharon/processing/jobs/retry_initiate_job.c",
+  "${strongswan_gen_dir}/libcharon/processing/jobs/send_dpd_job.c",
+  "${strongswan_gen_dir}/libcharon/processing/jobs/send_keepalive_job.c",
+  "${strongswan_gen_dir}/libcharon/processing/jobs/start_action_job.c",
+  "${strongswan_gen_dir}/libcharon/processing/jobs/roam_job.c",
+  "${strongswan_gen_dir}/libcharon/processing/jobs/update_sa_job.c",
+  "${strongswan_gen_dir}/libcharon/processing/jobs/inactivity_job.c",
+  "${strongswan_gen_dir}/libcharon/processing/jobs/initiate_tasks_job.c",
+  "${strongswan_gen_dir}/libcharon/sa/eap/eap_method.c",
+  "${strongswan_gen_dir}/libcharon/sa/eap/eap_manager.c",
+  "${strongswan_gen_dir}/libcharon/sa/xauth/xauth_method.c",
+  "${strongswan_gen_dir}/libcharon/sa/xauth/xauth_manager.c",
+  "${strongswan_gen_dir}/libcharon/sa/authenticator.c",
+  "${strongswan_gen_dir}/libcharon/sa/child_sa.c",
+  "${strongswan_gen_dir}/libcharon/sa/ike_sa.c",
+  "${strongswan_gen_dir}/libcharon/sa/ike_sa_id.c",
+  "${strongswan_gen_dir}/libcharon/sa/keymat.c",
+  "${strongswan_gen_dir}/libcharon/sa/ike_sa_manager.c",
+  "${strongswan_gen_dir}/libcharon/sa/child_sa_manager.c",
+  "${strongswan_gen_dir}/libcharon/sa/task_manager.c",
+  "${strongswan_gen_dir}/libcharon/sa/shunt_manager.c",
+  "${strongswan_gen_dir}/libcharon/sa/trap_manager.c",
+  "${strongswan_gen_dir}/libcharon/sa/redirect_manager.c",
+  "${strongswan_gen_dir}/libcharon/sa/task.c",
+]
+
+# adding the libcharon-ikev2 source files
+sources_list += [
+  "${strongswan_gen_dir}/libcharon/sa/ikev2/keymat_v2.c",
+  "${strongswan_gen_dir}/libcharon/sa/ikev2/task_manager_v2.c",
+  "${strongswan_gen_dir}/libcharon/sa/ikev2/authenticators/eap_authenticator.c",
+  "${strongswan_gen_dir}/libcharon/sa/ikev2/authenticators/psk_authenticator.c",
+  "${strongswan_gen_dir}/libcharon/sa/ikev2/authenticators/pubkey_authenticator.c",
+  "${strongswan_gen_dir}/libcharon/sa/ikev2/tasks/child_create.c",
+  "${strongswan_gen_dir}/libcharon/sa/ikev2/tasks/child_delete.c",
+  "${strongswan_gen_dir}/libcharon/sa/ikev2/tasks/child_rekey.c",
+  "${strongswan_gen_dir}/libcharon/sa/ikev2/tasks/ike_auth.c",
+  "${strongswan_gen_dir}/libcharon/sa/ikev2/tasks/ike_cert_pre.c",
+  "${strongswan_gen_dir}/libcharon/sa/ikev2/tasks/ike_cert_post.c",
+  "${strongswan_gen_dir}/libcharon/sa/ikev2/tasks/ike_config.c",
+  "${strongswan_gen_dir}/libcharon/sa/ikev2/tasks/ike_delete.c",
+  "${strongswan_gen_dir}/libcharon/sa/ikev2/tasks/ike_dpd.c",
+  "${strongswan_gen_dir}/libcharon/sa/ikev2/tasks/ike_establish.c",
+  "${strongswan_gen_dir}/libcharon/sa/ikev2/tasks/ike_init.c",
+  "${strongswan_gen_dir}/libcharon/sa/ikev2/tasks/ike_natd.c",
+  "${strongswan_gen_dir}/libcharon/sa/ikev2/tasks/ike_mid_sync.c",
+  "${strongswan_gen_dir}/libcharon/sa/ikev2/tasks/ike_mobike.c",
+  "${strongswan_gen_dir}/libcharon/sa/ikev2/tasks/ike_rekey.c",
+  "${strongswan_gen_dir}/libcharon/sa/ikev2/tasks/ike_reauth.c",
+  "${strongswan_gen_dir}/libcharon/sa/ikev2/tasks/ike_reauth_complete.c",
+  "${strongswan_gen_dir}/libcharon/sa/ikev2/tasks/ike_redirect.c",
+  "${strongswan_gen_dir}/libcharon/sa/ikev2/tasks/ike_auth_lifetime.c",
+  "${strongswan_gen_dir}/libcharon/sa/ikev2/tasks/ike_vendor.c",
+  "${strongswan_gen_dir}/libcharon/sa/ikev2/tasks/ike_verify_peer_cert.c",
+]
+
+# adding the libcharon-ikev1 source files
+sources_list += [
+  "${strongswan_gen_dir}/libcharon/sa/ikev1/keymat_v1.c",
+  "${strongswan_gen_dir}/libcharon/sa/ikev1/iv_manager.c",
+  "${strongswan_gen_dir}/libcharon/sa/ikev1/task_manager_v1.c",
+  "${strongswan_gen_dir}/libcharon/sa/ikev1/authenticators/psk_v1_authenticator.c",
+  "${strongswan_gen_dir}/libcharon/sa/ikev1/authenticators/pubkey_v1_authenticator.c",
+  "${strongswan_gen_dir}/libcharon/sa/ikev1/authenticators/hybrid_authenticator.c",
+  "${strongswan_gen_dir}/libcharon/sa/ikev1/phase1.c",
+  "${strongswan_gen_dir}/libcharon/sa/ikev1/tasks/main_mode.c",
+  "${strongswan_gen_dir}/libcharon/sa/ikev1/tasks/aggressive_mode.c",
+  "${strongswan_gen_dir}/libcharon/sa/ikev1/tasks/informational.c",
+  "${strongswan_gen_dir}/libcharon/sa/ikev1/tasks/isakmp_cert_pre.c",
+  "${strongswan_gen_dir}/libcharon/sa/ikev1/tasks/isakmp_cert_post.c",
+  "${strongswan_gen_dir}/libcharon/sa/ikev1/tasks/isakmp_natd.c",
+  "${strongswan_gen_dir}/libcharon/sa/ikev1/tasks/isakmp_vendor.c",
+  "${strongswan_gen_dir}/libcharon/sa/ikev1/tasks/isakmp_delete.c",
+  "${strongswan_gen_dir}/libcharon/sa/ikev1/tasks/isakmp_dpd.c",
+  "${strongswan_gen_dir}/libcharon/sa/ikev1/tasks/xauth.c",
+  "${strongswan_gen_dir}/libcharon/sa/ikev1/tasks/quick_mode.c",
+  "${strongswan_gen_dir}/libcharon/sa/ikev1/tasks/quick_delete.c",
+  "${strongswan_gen_dir}/libcharon/sa/ikev1/tasks/mode_config.c",
+  "${strongswan_gen_dir}/libcharon/processing/jobs/dpd_timeout_job.c",
+  "${strongswan_gen_dir}/libcharon/processing/jobs/adopt_children_job.c",
+]
+
+# adding the pf handler files
+sources_list += [
+  "${strongswan_gen_dir}/libcharon/network/pf_handler.c",
+]
+
+# adding the libcharon plugin source files
+# attr kernel-libipsec kernel-pfkey kernel-netlink resolve socket-default
+# farp stroke vici updown eap-identity eap-mschapv2 xauth-generic counters dhcp
+
+# libcharon-plugins/attr
+sources_list += [
+  "${strongswan_gen_dir}/libcharon/plugins/attr/attr_provider.c",
+  "${strongswan_gen_dir}/libcharon/plugins/attr/attr_plugin.c",
+]
+
+# libcharon-plugins/kernel_libipsec
+sources_list += [
+  "${strongswan_gen_dir}/libcharon/plugins/kernel_libipsec/kernel_libipsec_ipsec.c",
+  "${strongswan_gen_dir}/libcharon/plugins/kernel_libipsec/kernel_libipsec_plugin.c",
+  "${strongswan_gen_dir}/libcharon/plugins/kernel_libipsec/kernel_libipsec_router.c",
+  "${strongswan_gen_dir}/libcharon/plugins/kernel_libipsec/kernel_libipsec_esp_handler.c",
+]
+
+# libcharon-plugins/kernel_pfkey
+sources_list += [
+  "${strongswan_gen_dir}/libcharon/plugins/kernel_pfkey/kernel_pfkey_ipsec.c",
+  "${strongswan_gen_dir}/libcharon/plugins/kernel_pfkey/kernel_pfkey_plugin.c",
+]
+
+# libcharon-plugins/kernel_netlink
+sources_list += [
+  "${strongswan_gen_dir}/libcharon/plugins/kernel_netlink/kernel_netlink_ipsec.c",
+  "${strongswan_gen_dir}/libcharon/plugins/kernel_netlink/kernel_netlink_net.c",
+  "${strongswan_gen_dir}/libcharon/plugins/kernel_netlink/kernel_netlink_shared.c",
+  "${strongswan_gen_dir}/libcharon/plugins/kernel_netlink/kernel_netlink_plugin.c",
+  "${strongswan_gen_dir}/libcharon/plugins/kernel_netlink/kernel_netlink_xfrmi.c",
+]
+
+# libcharon-plugins/resolve
+sources_list += [
+  "${strongswan_gen_dir}/libcharon/plugins/resolve/resolve_handler.c",
+  "${strongswan_gen_dir}/libcharon/plugins/resolve/resolve_plugin.c",
+]
+
+# libcharon-plugins/socket_default
+sources_list += [
+  "${strongswan_gen_dir}/libcharon/plugins/socket_default/socket_default_plugin.c",
+  "${strongswan_gen_dir}/libcharon/plugins/socket_default/socket_default_socket.c",
+]
+
+# libcharon-plugins/farp
+sources_list += [
+  "${strongswan_gen_dir}/libcharon/plugins/farp/farp_plugin.c",
+  "${strongswan_gen_dir}/libcharon/plugins/farp/farp_spoofer.c",
+  "${strongswan_gen_dir}/libcharon/plugins/farp/farp_listener.c",
+]
+
+# libcharon-plugins/stroke
+sources_list += [
+  "${strongswan_gen_dir}/libcharon/plugins/stroke/stroke_list.c",
+  "${strongswan_gen_dir}/libcharon/plugins/stroke/stroke_config.c",
+  "${strongswan_gen_dir}/libcharon/plugins/stroke/stroke_control.c",
+  "${strongswan_gen_dir}/libcharon/plugins/stroke/stroke_attribute.c",
+  "${strongswan_gen_dir}/libcharon/plugins/stroke/stroke_plugin.c",
+  "${strongswan_gen_dir}/libcharon/plugins/stroke/stroke_handler.c",
+  "${strongswan_gen_dir}/libcharon/plugins/stroke/stroke_ca.c",
+  "${strongswan_gen_dir}/libcharon/plugins/stroke/stroke_counter.c",
+  "${strongswan_gen_dir}/libcharon/plugins/stroke/stroke_socket.c",
+  "${strongswan_gen_dir}/libcharon/plugins/stroke/stroke_cred.c",
+]
+
+# libcharon-plugins/vici
+sources_list += [
+  "${strongswan_gen_dir}/libcharon/plugins/vici/vici_control.c",
+  "${strongswan_gen_dir}/libcharon/plugins/vici/vici_query.c",
+  "${strongswan_gen_dir}/libcharon/plugins/vici/libvici.c",
+  "${strongswan_gen_dir}/libcharon/plugins/vici/vici_config.c",
+  "${strongswan_gen_dir}/libcharon/plugins/vici/vici_attribute.c",
+  "${strongswan_gen_dir}/libcharon/plugins/vici/vici_builder.c",
+  "${strongswan_gen_dir}/libcharon/plugins/vici/vici_socket.c",
+  "${strongswan_gen_dir}/libcharon/plugins/vici/vici_dispatcher.c",
+  "${strongswan_gen_dir}/libcharon/plugins/vici/vici_message.c",
+  "${strongswan_gen_dir}/libcharon/plugins/vici/vici_plugin.c",
+  "${strongswan_gen_dir}/libcharon/plugins/vici/vici_logger.c",
+  "${strongswan_gen_dir}/libcharon/plugins/vici/vici_authority.c",
+  "${strongswan_gen_dir}/libcharon/plugins/vici/vici_cred.c",
+  "${strongswan_gen_dir}/libcharon/plugins/vici/vici_cert_info.c",
+]
+
+# libcharon-plugins/updown
+sources_list += [
+  "${strongswan_gen_dir}/libcharon/plugins/updown/updown_listener.c",
+  "${strongswan_gen_dir}/libcharon/plugins/updown/updown_plugin.c",
+  "${strongswan_gen_dir}/libcharon/plugins/updown/updown_handler.c",
+]
+
+# libcharon-plugins/eap_identity
+sources_list += [
+  "${strongswan_gen_dir}/libcharon/plugins/eap_identity/eap_identity_plugin.c",
+  "${strongswan_gen_dir}/libcharon/plugins/eap_identity/eap_identity.c",
+]
+
+# libcharon-plugins/eap_mschapv2
+sources_list += [
+  "${strongswan_gen_dir}/libcharon/plugins/eap_mschapv2/eap_mschapv2_plugin.c",
+  "${strongswan_gen_dir}/libcharon/plugins/eap_mschapv2/eap_mschapv2.c",
+]
+
+# libcharon-plugins/xauth_generic
+sources_list += [
+  "${strongswan_gen_dir}/libcharon/plugins/xauth_generic/xauth_generic.c",
+  "${strongswan_gen_dir}/libcharon/plugins/xauth_generic/xauth_generic_plugin.c",
+]
+
+# libcharon-plugins/counters
+sources_list += [
+  "${strongswan_gen_dir}/libcharon/plugins/counters/counters_listener.c",
+  "${strongswan_gen_dir}/libcharon/plugins/counters/counters_plugin.c",
+]
+
+# libcharon-plugins/dhcp
+sources_list += [
+  "${strongswan_gen_dir}/libcharon/plugins/dhcp/dhcp_provider.c",
+  "${strongswan_gen_dir}/libcharon/plugins/dhcp/dhcp_plugin.c",
+  "${strongswan_gen_dir}/libcharon/plugins/dhcp/dhcp_socket.c",
+  "${strongswan_gen_dir}/libcharon/plugins/dhcp/dhcp_transaction.c",
+]
+
+# libcharon-ohos keystore api
+sources_list += [ "${strongswan_gen_dir}/libcharon/keystore/keystore.c" ]
+
+# libcharon-certmanager
+sources_list += [
+  "${strongswan_gen_dir}/libcharon/certmanager/src/cert_manager_api.c",
+  "${strongswan_gen_dir}/libcharon/certmanager/src/cm_ipc_client.c",
+  "${strongswan_gen_dir}/libcharon/certmanager/src/cm_ipc_client_serialization.c",
+  "${strongswan_gen_dir}/libcharon/certmanager/src/cm_load_sa.cpp",
+  "${strongswan_gen_dir}/libcharon/certmanager/src/cm_log.c",
+  "${strongswan_gen_dir}/libcharon/certmanager/src/cm_mem.c",
+  "${strongswan_gen_dir}/libcharon/certmanager/src/cm_param.c",
+  "${strongswan_gen_dir}/libcharon/certmanager/src/cm_request.cpp",
+  "${strongswan_gen_dir}/libcharon/certmanager/src/cm_x509.c",
+]
+
+# add libipsec source files
+sources_list += [
+  "${strongswan_gen_dir}/libipsec/esp_context.c",
+  "${strongswan_gen_dir}/libipsec/esp_packet.c",
+  "${strongswan_gen_dir}/libipsec/ip_packet.c",
+  "${strongswan_gen_dir}/libipsec/ipsec.c",
+  "${strongswan_gen_dir}/libipsec/ipsec_event_relay.c",
+  "${strongswan_gen_dir}/libipsec/ipsec_policy.c",
+  "${strongswan_gen_dir}/libipsec/ipsec_policy_mgr.c",
+  "${strongswan_gen_dir}/libipsec/ipsec_processor.c",
+  "${strongswan_gen_dir}/libipsec/ipsec_sa.c",
+  "${strongswan_gen_dir}/libipsec/ipsec_sa_mgr.c",
+]
+
+# add libstrongswan source files
+sources_list += [
+  "${strongswan_gen_dir}/libstrongswan/library.c",
+  "${strongswan_gen_dir}/libstrongswan/asn1/asn1.c",
+  "${strongswan_gen_dir}/libstrongswan/asn1/asn1_parser.c",
+  "${strongswan_gen_dir}/libstrongswan/bio/bio_reader.c",
+  "${strongswan_gen_dir}/libstrongswan/bio/bio_writer.c",
+  "${strongswan_gen_dir}/libstrongswan/collections/blocking_queue.c",
+  "${strongswan_gen_dir}/libstrongswan/collections/enumerator.c",
+  "${strongswan_gen_dir}/libstrongswan/collections/hashtable.c",
+  "${strongswan_gen_dir}/libstrongswan/collections/hashlist.c",
+  "${strongswan_gen_dir}/libstrongswan/collections/array.c",
+  "${strongswan_gen_dir}/libstrongswan/collections/linked_list.c",
+  "${strongswan_gen_dir}/libstrongswan/crypto/crypters/crypter.c",
+  "${strongswan_gen_dir}/libstrongswan/crypto/drbgs/drbg.c",
+  "${strongswan_gen_dir}/libstrongswan/crypto/hashers/hasher.c",
+  "${strongswan_gen_dir}/libstrongswan/crypto/hashers/hash_algorithm_set.c",
+  "${strongswan_gen_dir}/libstrongswan/crypto/proposal/proposal.c",
+  "${strongswan_gen_dir}/libstrongswan/crypto/proposal/proposal_keywords.c",
+  "${strongswan_gen_dir}/libstrongswan/crypto/prfs/prf.c",
+  "${strongswan_gen_dir}/libstrongswan/crypto/prfs/mac_prf.c",
+  "${strongswan_gen_dir}/libstrongswan/crypto/pkcs5.c",
+  "${strongswan_gen_dir}/libstrongswan/crypto/rngs/rng.c",
+  "${strongswan_gen_dir}/libstrongswan/crypto/rngs/rng_tester.c",
+  "${strongswan_gen_dir}/libstrongswan/crypto/signers/signer.c",
+  "${strongswan_gen_dir}/libstrongswan/crypto/signers/mac_signer.c",
+  "${strongswan_gen_dir}/libstrongswan/crypto/crypto_factory.c",
+  "${strongswan_gen_dir}/libstrongswan/crypto/crypto_tester.c",
+  "${strongswan_gen_dir}/libstrongswan/crypto/key_exchange.c",
+  "${strongswan_gen_dir}/libstrongswan/crypto/aead.c",
+  "${strongswan_gen_dir}/libstrongswan/crypto/transform.c",
+  "${strongswan_gen_dir}/libstrongswan/crypto/iv/iv_gen.c",
+  "${strongswan_gen_dir}/libstrongswan/crypto/iv/iv_gen_rand.c",
+  "${strongswan_gen_dir}/libstrongswan/crypto/iv/iv_gen_seq.c",
+  "${strongswan_gen_dir}/libstrongswan/crypto/iv/iv_gen_null.c",
+  "${strongswan_gen_dir}/libstrongswan/crypto/kdfs/kdf.c",
+  "${strongswan_gen_dir}/libstrongswan/crypto/xofs/xof.c",
+  "${strongswan_gen_dir}/libstrongswan/crypto/xofs/xof_bitspender.c",
+  "${strongswan_gen_dir}/libstrongswan/credentials/credential_factory.c",
+  "${strongswan_gen_dir}/libstrongswan/credentials/builder.c",
+  "${strongswan_gen_dir}/libstrongswan/credentials/cred_encoding.c",
+  "${strongswan_gen_dir}/libstrongswan/credentials/keys/private_key.c",
+  "${strongswan_gen_dir}/libstrongswan/credentials/keys/public_key.c",
+  "${strongswan_gen_dir}/libstrongswan/credentials/keys/shared_key.c",
+  "${strongswan_gen_dir}/libstrongswan/credentials/keys/signature_params.c",
+  "${strongswan_gen_dir}/libstrongswan/credentials/certificates/certificate.c",
+  "${strongswan_gen_dir}/libstrongswan/credentials/certificates/crl.c",
+  "${strongswan_gen_dir}/libstrongswan/credentials/certificates/ocsp_response.c",
+  "${strongswan_gen_dir}/libstrongswan/credentials/certificates/ocsp_single_response.c",
+  "${strongswan_gen_dir}/libstrongswan/credentials/certificates/x509.c",
+  "${strongswan_gen_dir}/libstrongswan/credentials/certificates/certificate_printer.c",
+  "${strongswan_gen_dir}/libstrongswan/credentials/containers/container.c",
+  "${strongswan_gen_dir}/libstrongswan/credentials/containers/pkcs12.c",
+  "${strongswan_gen_dir}/libstrongswan/credentials/credential_manager.c",
+  "${strongswan_gen_dir}/libstrongswan/credentials/ocsp_responders.c",
+  "${strongswan_gen_dir}/libstrongswan/credentials/sets/auth_cfg_wrapper.c",
+  "${strongswan_gen_dir}/libstrongswan/credentials/sets/ocsp_response_wrapper.c",
+  "${strongswan_gen_dir}/libstrongswan/credentials/sets/cert_cache.c",
+  "${strongswan_gen_dir}/libstrongswan/credentials/sets/mem_cred.c",
+  "${strongswan_gen_dir}/libstrongswan/credentials/sets/callback_cred.c",
+  "${strongswan_gen_dir}/libstrongswan/credentials/auth_cfg.c",
+  "${strongswan_gen_dir}/libstrongswan/database/database.c",
+  "${strongswan_gen_dir}/libstrongswan/database/database_factory.c",
+  "${strongswan_gen_dir}/libstrongswan/fetcher/fetcher.c",
+  "${strongswan_gen_dir}/libstrongswan/fetcher/fetcher_manager.c",
+  "${strongswan_gen_dir}/libstrongswan/eap/eap.c",
+  "${strongswan_gen_dir}/libstrongswan/ipsec/ipsec_types.c",
+  "${strongswan_gen_dir}/libstrongswan/metadata/metadata_factory.c",
+  "${strongswan_gen_dir}/libstrongswan/metadata/metadata_int.c",
+  "${strongswan_gen_dir}/libstrongswan/metadata/metadata_set.c",
+  "${strongswan_gen_dir}/libstrongswan/networking/host.c",
+  "${strongswan_gen_dir}/libstrongswan/networking/host_resolver.c",
+  "${strongswan_gen_dir}/libstrongswan/networking/packet.c",
+  "${strongswan_gen_dir}/libstrongswan/networking/tun_device.c",
+  "${strongswan_gen_dir}/libstrongswan/networking/streams/stream_manager.c",
+  "${strongswan_gen_dir}/libstrongswan/networking/streams/stream.c",
+  "${strongswan_gen_dir}/libstrongswan/networking/streams/stream_service.c",
+  "${strongswan_gen_dir}/libstrongswan/networking/streams/stream_tcp.c",
+  "${strongswan_gen_dir}/libstrongswan/networking/streams/stream_service_tcp.c",
+  "${strongswan_gen_dir}/libstrongswan/pen/pen.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/plugin_loader.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/plugin_feature.c",
+  "${strongswan_gen_dir}/libstrongswan/processing/jobs/job.c",
+  "${strongswan_gen_dir}/libstrongswan/processing/jobs/callback_job.c",
+  "${strongswan_gen_dir}/libstrongswan/processing/processor.c",
+  "${strongswan_gen_dir}/libstrongswan/processing/scheduler.c",
+  "${strongswan_gen_dir}/libstrongswan/processing/watcher.c",
+  "${strongswan_gen_dir}/libstrongswan/resolver/resolver_manager.c",
+  "${strongswan_gen_dir}/libstrongswan/resolver/rr_set.c",
+  "${strongswan_gen_dir}/libstrongswan/selectors/sec_label.c",
+  "${strongswan_gen_dir}/libstrongswan/selectors/traffic_selector.c",
+  "${strongswan_gen_dir}/libstrongswan/settings/settings.c",
+  "${strongswan_gen_dir}/libstrongswan/settings/settings_types.c",
+  "${strongswan_gen_dir}/libstrongswan/utils/cpu_feature.c",
+  "${strongswan_gen_dir}/libstrongswan/utils/utils.c",
+  "${strongswan_gen_dir}/libstrongswan/utils/chunk.c",
+  "${strongswan_gen_dir}/libstrongswan/utils/debug.c",
+  "${strongswan_gen_dir}/libstrongswan/utils/enum.c",
+  "${strongswan_gen_dir}/libstrongswan/utils/identification.c",
+  "${strongswan_gen_dir}/libstrongswan/utils/lexparser.c",
+  "${strongswan_gen_dir}/libstrongswan/utils/optionsfrom.c",
+  "${strongswan_gen_dir}/libstrongswan/utils/capabilities.c",
+  "${strongswan_gen_dir}/libstrongswan/utils/backtrace.c",
+  "${strongswan_gen_dir}/libstrongswan/utils/parser_helper.c",
+  "${strongswan_gen_dir}/libstrongswan/utils/test.c",
+  "${strongswan_gen_dir}/libstrongswan/utils/process.c",
+  "${strongswan_gen_dir}/libstrongswan/utils/utils/strerror.c",
+  "${strongswan_gen_dir}/libstrongswan/utils/utils/atomics.c",
+  "${strongswan_gen_dir}/libstrongswan/utils/utils/string.c",
+  "${strongswan_gen_dir}/libstrongswan/utils/utils/memory.c",
+  "${strongswan_gen_dir}/libstrongswan/utils/utils/tty.c",
+  "${strongswan_gen_dir}/libstrongswan/utils/utils/path.c",
+  "${strongswan_gen_dir}/libstrongswan/utils/utils/status.c",
+  "${strongswan_gen_dir}/libstrongswan/utils/utils/time.c",
+  "${strongswan_gen_dir}/libstrongswan/utils/utils/align.c",
+]
+
+sources_list += [
+  "${strongswan_gen_dir}/libstrongswan/threading/thread.c",
+  "${strongswan_gen_dir}/libstrongswan/threading/thread_value.c",
+  "${strongswan_gen_dir}/libstrongswan/threading/mutex.c",
+  "${strongswan_gen_dir}/libstrongswan/threading/rwlock.c",
+  "${strongswan_gen_dir}/libstrongswan/threading/spinlock.c",
+  "${strongswan_gen_dir}/libstrongswan/threading/semaphore.c",
+  "${strongswan_gen_dir}/libstrongswan/networking/streams/stream_unix.c",
+  "${strongswan_gen_dir}/libstrongswan/networking/streams/stream_service_unix.c",
+]
+
+sources_list += [ "${strongswan_gen_dir}/libstrongswan/utils/printf_hook/printf_hook_builtin.c" ]
+
+# adding the libstrongswan plugin source files
+# pkcs11 aes des rc2 sha2 sha1 md5 random nonce x509 revocation constraints pubkey pkcs1 pkcs7
+# pkcs12 pgp dnskey sshkey pem openssl pkcs8 af-alg fips-prf curve25519 xcbc cmac hmac kdf ctr ccm gcm drbg
+
+# libstrongswan-plugins/pkcs11
+sources_list += [
+  "${strongswan_gen_dir}/libstrongswan/plugins/pkcs11/pkcs11_public_key.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/pkcs11/pkcs11_creds.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/pkcs11/pkcs11_manager.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/pkcs11/pkcs11_private_key.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/pkcs11/pkcs11_hasher.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/pkcs11/pkcs11_dh.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/pkcs11/pkcs11_plugin.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/pkcs11/pkcs11_rng.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/pkcs11/pkcs11_library.c",
+]
+
+# libstrongswan-plugins/aes
+sources_list += [
+  "${strongswan_gen_dir}/libstrongswan/plugins/aes/aes_crypter.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/aes/aes_plugin.c",
+]
+
+# libstrongswan-plugins/des
+sources_list += [
+  "${strongswan_gen_dir}/libstrongswan/plugins/des/des_plugin.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/des/des_crypter.c",
+]
+
+# libstrongswan-plugins/rc2
+sources_list += [
+  "${strongswan_gen_dir}/libstrongswan/plugins/rc2/rc2_crypter.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/rc2/rc2_plugin.c",
+]
+
+# libstrongswan-plugins/sha2
+sources_list += [
+  "${strongswan_gen_dir}/libstrongswan/plugins/sha2/sha2_plugin.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/sha2/sha2_hasher.c",
+]
+
+# libstrongswan-plugins/sha1
+sources_list += [
+  "${strongswan_gen_dir}/libstrongswan/plugins/sha1/sha1_hasher.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/sha1/sha1_plugin.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/sha1/sha1_prf.c",
+]
+
+# libstrongswan-plugins/md5
+sources_list += [
+  "${strongswan_gen_dir}/libstrongswan/plugins/md5/md5_plugin.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/md5/md5_hasher.c",
+]
+
+# libstrongswan-plugins/random
+sources_list += [
+  "${strongswan_gen_dir}/libstrongswan/plugins/random/random_plugin.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/random/random_rng.c",
+]
+
+# libstrongswan-plugins/nonce
+sources_list += [
+  "${strongswan_gen_dir}/libstrongswan/plugins/nonce/nonce_nonceg.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/nonce/nonce_plugin.c",
+]
+
+# libstrongswan-plugins/x509
+sources_list += [
+  "${strongswan_gen_dir}/libstrongswan/plugins/x509/x509_cert.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/x509/x509_ocsp_response.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/x509/x509_crl.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/x509/x509_ocsp_request.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/x509/x509_ac.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/x509/x509_pkcs10.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/x509/x509_plugin.c",
+]
+
+# libstrongswan-plugins/revocation
+sources_list += [
+  "${strongswan_gen_dir}/libstrongswan/plugins/revocation/revocation_plugin.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/revocation/revocation_validator.c",
+]
+
+# libstrongswan-plugins/constraints
+sources_list += [
+  "${strongswan_gen_dir}/libstrongswan/plugins/constraints/constraints_plugin.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/constraints/constraints_validator.c",
+]
+
+# libstrongswan-plugins/pubkey
+sources_list += [
+  "${strongswan_gen_dir}/libstrongswan/plugins/pubkey/pubkey_cert.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/pubkey/pubkey_plugin.c",
+]
+
+# libstrongswan-plugins/pkcs1
+sources_list += [
+  "${strongswan_gen_dir}/libstrongswan/plugins/pkcs1/pkcs1_plugin.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/pkcs1/pkcs1_encoder.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/pkcs1/pkcs1_builder.c",
+]
+
+# libstrongswan-plugins/pkcs7
+sources_list += [
+  "${strongswan_gen_dir}/libstrongswan/plugins/pkcs7/pkcs7_signed_data.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/pkcs7/pkcs7_enveloped_data.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/pkcs7/pkcs7_data.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/pkcs7/pkcs7_plugin.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/pkcs7/pkcs7_attributes.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/pkcs7/pkcs7_generic.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/pkcs7/pkcs7_encrypted_data.c",
+]
+
+# libstrongswan-plugins/pkcs12
+sources_list += [
+  "${strongswan_gen_dir}/libstrongswan/plugins/pkcs12/pkcs12_plugin.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/pkcs12/pkcs12_decode.c",
+]
+
+# libstrongswan-plugins/pgp
+sources_list += [
+  "${strongswan_gen_dir}/libstrongswan/plugins/pgp/pgp_plugin.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/pgp/pgp_builder.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/pgp/pgp_cert.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/pgp/pgp_utils.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/pgp/pgp_encoder.c",
+]
+
+# libstrongswan-plugins/dnskey
+sources_list += [
+  "${strongswan_gen_dir}/libstrongswan/plugins/dnskey/dnskey_encoder.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/dnskey/dnskey_plugin.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/dnskey/dnskey_builder.c",
+]
+
+# libstrongswan-plugins/sshkey
+sources_list += [
+  "${strongswan_gen_dir}/libstrongswan/plugins/sshkey/sshkey_plugin.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/sshkey/sshkey_builder.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/sshkey/sshkey_encoder.c",
+]
+
+# libstrongswan-plugins/pem
+sources_list += [
+  "${strongswan_gen_dir}/libstrongswan/plugins/pem/pem_builder.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/pem/pem_plugin.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/pem/pem_encoder.c",
+]
+
+# libstrongswan-plugins/openssl
+sources_list += [
+  "${strongswan_gen_dir}/libstrongswan/plugins/openssl/openssl_pkcs7.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/openssl/openssl_plugin.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/openssl/openssl_ec_private_key.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/openssl/openssl_crl.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/openssl/openssl_kdf.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/openssl/openssl_util.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/openssl/openssl_hasher.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/openssl/openssl_x_diffie_hellman.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/openssl/openssl_ed_public_key.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/openssl/openssl_engine.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/openssl/openssl_ec_public_key.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/openssl/openssl_xof.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/openssl/openssl_diffie_hellman.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/openssl/openssl_ed_private_key.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/openssl/openssl_rsa_public_key.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/openssl/openssl_x509.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/openssl/openssl_sha1_prf.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/openssl/openssl_ec_diffie_hellman.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/openssl/openssl_crypter.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/openssl/openssl_aead.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/openssl/openssl_rng.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/openssl/openssl_hmac.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/openssl/openssl_rsa_private_key.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/openssl/openssl_pkcs12.c",
+]
+
+# libstrongswan-plugins/pkcs8
+sources_list += [
+  "${strongswan_gen_dir}/libstrongswan/plugins/pkcs8/pkcs8_builder.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/pkcs8/pkcs8_plugin.c",
+]
+
+# libstrongswan-plugins/af_alg
+sources_list += [
+  "${strongswan_gen_dir}/libstrongswan/plugins/af_alg/af_alg_crypter.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/af_alg/af_alg_ops.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/af_alg/af_alg_prf.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/af_alg/af_alg_plugin.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/af_alg/af_alg_signer.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/af_alg/af_alg_hasher.c",
+]
+
+# libstrongswan-plugins/fips_prf
+sources_list += [
+  "${strongswan_gen_dir}/libstrongswan/plugins/fips_prf/fips_prf_plugin.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/fips_prf/fips_prf.c",
+]
+
+# libstrongswan-plugins/curve25519
+sources_list += [
+  "${strongswan_gen_dir}/libstrongswan/plugins/curve25519/curve25519_private_key.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/curve25519/curve25519_drv_portable.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/curve25519/ref10/ref10.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/curve25519/curve25519_drv.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/curve25519/curve25519_identity_hasher.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/curve25519/curve25519_plugin.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/curve25519/curve25519_dh.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/curve25519/curve25519_public_key.c",
+]
+
+# libstrongswan-plugins/xcbc
+sources_list += [
+  "${strongswan_gen_dir}/libstrongswan/plugins/xcbc/xcbc.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/xcbc/xcbc_plugin.c",
+]
+
+# libstrongswan-plugins/cmac
+sources_list += [
+  "${strongswan_gen_dir}/libstrongswan/plugins/cmac/cmac_plugin.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/cmac/cmac.c",
+]
+
+# libstrongswan-plugins/hmac
+sources_list += [
+  "${strongswan_gen_dir}/libstrongswan/plugins/hmac/hmac_plugin.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/hmac/hmac.c",
+]
+
+# libstrongswan-plugins/kdf
+sources_list += [
+  "${strongswan_gen_dir}/libstrongswan/plugins/kdf/kdf_plugin.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/kdf/kdf_kdf.c",
+]
+
+# libstrongswan-plugins/ctr
+sources_list += [
+  "${strongswan_gen_dir}/libstrongswan/plugins/ctr/ctr_plugin.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/ctr/ctr_ipsec_crypter.c",
+]
+
+# libstrongswan-plugins/ccm
+sources_list += [
+  "${strongswan_gen_dir}/libstrongswan/plugins/ccm/ccm_plugin.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/ccm/ccm_aead.c",
+]
+
+# libstrongswan-plugins/gcm
+sources_list += [
+  "${strongswan_gen_dir}/libstrongswan/plugins/gcm/gcm_aead.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/gcm/gcm_plugin.c",
+]
+
+# libstrongswan-plugins/drbg
+sources_list += [
+  "${strongswan_gen_dir}/libstrongswan/plugins/drbg/drbg_ctr.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/drbg/drbg_plugin.c",
+  "${strongswan_gen_dir}/libstrongswan/plugins/drbg/drbg_hmac.c",
+]
+
+# libstrongswan-netmanager
+sources_list += [
+  "${strongswan_gen_dir}/libstrongswan/netmanager/src/ipc_request.cpp",
+  "${strongswan_gen_dir}/libstrongswan/netmanager/src/net_manager_api.c",
+  "${strongswan_gen_dir}/libstrongswan/netmanager/src/net_manager_log.c",
+]
+
+# add libtls sources
+sources_list += [
+  "${strongswan_gen_dir}/libtls/tls.c",
+  "${strongswan_gen_dir}/libtls/tls_aead.c",
+  "${strongswan_gen_dir}/libtls/tls_aead_expl.c",
+  "${strongswan_gen_dir}/libtls/tls_aead_impl.c",
+  "${strongswan_gen_dir}/libtls/tls_aead_null.c",
+  "${strongswan_gen_dir}/libtls/tls_aead_seq.c",
+  "${strongswan_gen_dir}/libtls/tls_alert.c",
+  "${strongswan_gen_dir}/libtls/tls_cache.c",
+  "${strongswan_gen_dir}/libtls/tls_compression.c",
+  "${strongswan_gen_dir}/libtls/tls_crypto.c",
+  "${strongswan_gen_dir}/libtls/tls_eap.c",
+  "${strongswan_gen_dir}/libtls/tls_fragmentation.c",
+  "${strongswan_gen_dir}/libtls/tls_hkdf.c",
+  "${strongswan_gen_dir}/libtls/tls_peer.c",
+  "${strongswan_gen_dir}/libtls/tls_prf.c",
+  "${strongswan_gen_dir}/libtls/tls_protection.c",
+  "${strongswan_gen_dir}/libtls/tls_server.c",
+  "${strongswan_gen_dir}/libtls/tls_socket.c",
+]
+
+# add pik sources
+sources_list += [
+  "${strongswan_gen_dir}/pki/command.c",
+  "${strongswan_gen_dir}/pki/commands/acert.c",
+  "${strongswan_gen_dir}/pki/commands/dn.c",
+  "${strongswan_gen_dir}/pki/commands/est.c",
+  "${strongswan_gen_dir}/pki/commands/estca.c",
+  "${strongswan_gen_dir}/pki/commands/gen.c",
+  "${strongswan_gen_dir}/pki/commands/issue.c",
+  "${strongswan_gen_dir}/pki/commands/keyid.c",
+  "${strongswan_gen_dir}/pki/commands/ocsp.c",
+  "${strongswan_gen_dir}/pki/commands/pkcs12.c",
+  "${strongswan_gen_dir}/pki/commands/pkcs7.c",
+  "${strongswan_gen_dir}/pki/commands/print.c",
+  "${strongswan_gen_dir}/pki/commands/pub.c",
+  "${strongswan_gen_dir}/pki/commands/req.c",
+  "${strongswan_gen_dir}/pki/commands/scep.c",
+  "${strongswan_gen_dir}/pki/commands/scepca.c",
+  "${strongswan_gen_dir}/pki/commands/self.c",
+  "${strongswan_gen_dir}/pki/commands/signcrl.c",
+  "${strongswan_gen_dir}/pki/commands/verify.c",
+  "${strongswan_gen_dir}/pki/est/est_tls.c",
+  "${strongswan_gen_dir}/pki/pki.c",
+  "${strongswan_gen_dir}/pki/pki_cert.c",
+  "${strongswan_gen_dir}/pki/scep/scep.c",
+  "${strongswan_gen_dir}/pki/ocsp/index_responder.c",
+]
+
+# add starter sources
+sources_list += [
+  "${strongswan_gen_dir}/starter/args.c",
+  "${strongswan_gen_dir}/starter/cmp.c",
+  "${strongswan_gen_dir}/starter/confread.c",
+  "${strongswan_gen_dir}/starter/invokecharon.c",
+  "${strongswan_gen_dir}/starter/parser/conf_parser.c",
+  "${strongswan_gen_dir}/starter/starter.c",
+  "${strongswan_gen_dir}/starter/starterstroke.c",
+]
+
+# add stroke sources
+sources_list += [ "${strongswan_gen_dir}/stroke/stroke.c" ]
+
+# add swanctl sources
+sources_list += [
+  "${strongswan_gen_dir}/swanctl/command.c",
+  "${strongswan_gen_dir}/swanctl/commands/counters.c",
+  "${strongswan_gen_dir}/swanctl/commands/flush_certs.c",
+  "${strongswan_gen_dir}/swanctl/commands/initiate.c",
+  "${strongswan_gen_dir}/swanctl/commands/install.c",
+  "${strongswan_gen_dir}/swanctl/commands/list_algs.c",
+  "${strongswan_gen_dir}/swanctl/commands/list_authorities.c",
+  "${strongswan_gen_dir}/swanctl/commands/list_certs.c",
+  "${strongswan_gen_dir}/swanctl/commands/list_conns.c",
+  "${strongswan_gen_dir}/swanctl/commands/list_pols.c",
+  "${strongswan_gen_dir}/swanctl/commands/list_pools.c",
+  "${strongswan_gen_dir}/swanctl/commands/list_sas.c",
+  "${strongswan_gen_dir}/swanctl/commands/load_all.c",
+  "${strongswan_gen_dir}/swanctl/commands/load_authorities.c",
+  "${strongswan_gen_dir}/swanctl/commands/load_conns.c",
+  "${strongswan_gen_dir}/swanctl/commands/load_creds.c",
+  "${strongswan_gen_dir}/swanctl/commands/load_pools.c",
+  "${strongswan_gen_dir}/swanctl/commands/log.c",
+  "${strongswan_gen_dir}/swanctl/commands/redirect.c",
+  "${strongswan_gen_dir}/swanctl/commands/rekey.c",
+  "${strongswan_gen_dir}/swanctl/commands/reload_settings.c",
+  "${strongswan_gen_dir}/swanctl/commands/stats.c",
+  "${strongswan_gen_dir}/swanctl/commands/terminate.c",
+  "${strongswan_gen_dir}/swanctl/commands/version.c",
+  "${strongswan_gen_dir}/swanctl/swanctl.c",
+]
+
+# add xfrmi sources
+sources_list += [ "${strongswan_gen_dir}/xfrmi/xfrmi.c" ]
+
+
+action("strongswan_install_action") {
+  script = "//vendor/open_source/strongswan/install.py"
+  outputs = sources_list
+
+  args = [
+    "--gen-dir",
+    rebase_path("${target_gen_dir}"),
+    "--source-file",
+    rebase_path("//vendor/open_source/strongswan"),
+  ]
+}
+
+group("build_strongswan") {
+  deps = [
+    ":strongswan_install_action",
+    "patching/src/_updown:_updown",
+    "patching/src/charon:charon",
+    "patching/src/ipsec:ipsec",
+    "patching/src/pki:pki",
+    "patching/src/starter:starter",
+    "patching/src/stroke:stroke",
+    "patching/src/swanctl:swanctl",
+    "patching/src/xfrmi:xfrmi",
+    "prebuilts:prebuilts_etc",
+  ]
+  external_deps = [
+    "openssl:libcrypto_shared",
+    "openssl:libssl_shared",
+  ]
+}

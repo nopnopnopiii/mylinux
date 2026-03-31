@@ -1,0 +1,23 @@
+#
+# huawei device state monitor configuration
+#
+
+config DFX_SYSLOAD_DETECTOR
+	bool "DFX sysload detector module"
+	default n
+	help
+	  This feature support sysload detector leak check
+
+config DFX_SYSLOAD_DETECTOR_CPU
+	depends on DFX_SYSLOAD_DETECTOR
+	bool "DFX CPU sysload detector module"
+	default n
+	help
+	  This feature support sysload detector leak check cpu usage
+
+config DFX_SYSLOAD_DETECTOR_MEM
+	depends on DFX_SYSLOAD_DETECTOR
+	bool "DFX memory sysload detector module"
+	default n
+	help
+	  This feature support sysload detector leak check memory usage

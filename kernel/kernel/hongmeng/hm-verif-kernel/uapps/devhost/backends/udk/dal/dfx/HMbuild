@@ -1,0 +1,10 @@
+# Copyright (c) Huawei Technologies Co., Ltd. 2025. All rights reserved.
+# Description: HMbuild for udk dfx
+# Author: Huawei OS Kernel Lab
+# Create: Mon Apr 21 16:55:50 2025
+
+src-y: dfx.c
+src-y: dfx_mm.c
+src-y: dfx_io.c
+src-y: dfx_utils.c
+src-y: dfx_abnormal_io.c

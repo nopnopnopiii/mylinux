@@ -1,0 +1,145 @@
+/**
+ * @copyright Copyright (c) Huawei Technologies Co., Ltd. 2024-2024. All rights reserved.
+ * @file      crypt_params_key.h
+ * @brief     Definition of parameter key.
+ */
+
+#ifndef CRYPT_PARAMS_KEY_H
+#define CRYPT_PARAMS_KEY_H
+
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define CRYPT_PARAM_KDF_BASE                100
+#define CRYPT_PARAM_KDF_PASSWORD            (CRYPT_PARAM_KDF_BASE + 1)
+#define CRYPT_PARAM_KDF_MAC_ID              (CRYPT_PARAM_KDF_BASE + 2)
+#define CRYPT_PARAM_KDF_SALT                (CRYPT_PARAM_KDF_BASE + 3)
+#define CRYPT_PARAM_KDF_ITER                (CRYPT_PARAM_KDF_BASE + 4)
+#define CRYPT_PARAM_KDF_MODE                (CRYPT_PARAM_KDF_BASE + 5)
+#define CRYPT_PARAM_KDF_KEY                 (CRYPT_PARAM_KDF_BASE + 6)
+#define CRYPT_PARAM_KDF_PRK                 (CRYPT_PARAM_KDF_BASE + 7)
+#define CRYPT_PARAM_KDF_INFO                (CRYPT_PARAM_KDF_BASE + 8)
+#define CRYPT_PARAM_KDF_EXLEN               (CRYPT_PARAM_KDF_BASE + 9)
+#define CRYPT_PARAM_KDF_LABEL               (CRYPT_PARAM_KDF_BASE + 11)
+#define CRYPT_PARAM_KDF_SEED                (CRYPT_PARAM_KDF_BASE + 12)
+#define CRYPT_PARAM_KDF_N                   (CRYPT_PARAM_KDF_BASE + 13)
+#define CRYPT_PARAM_KDF_P                   (CRYPT_PARAM_KDF_BASE + 14)
+#define CRYPT_PARAM_KDF_R                   (CRYPT_PARAM_KDF_BASE + 15)
+
+#define CRYPT_PARAM_EC_BASE                 200
+#define CRYPT_PARAM_EC_POINT_UNCOMPRESSED   (CRYPT_PARAM_EC_BASE + 1)
+#define CRYPT_PARAM_EC_PRVKEY               (CRYPT_PARAM_EC_BASE + 2)
+#define CRYPT_PARAM_EC_P                    (CRYPT_PARAM_EC_BASE + 3)
+#define CRYPT_PARAM_EC_A                    (CRYPT_PARAM_EC_BASE + 4)
+#define CRYPT_PARAM_EC_B                    (CRYPT_PARAM_EC_BASE + 5)
+#define CRYPT_PARAM_EC_N                    (CRYPT_PARAM_EC_BASE + 6)
+#define CRYPT_PARAM_EC_H                    (CRYPT_PARAM_EC_BASE + 7)
+#define CRYPT_PARAM_EC_X                    (CRYPT_PARAM_EC_BASE + 8)
+#define CRYPT_PARAM_EC_Y                    (CRYPT_PARAM_EC_BASE + 9)
+#define CRYPT_PARAM_EC_PUBKEY               (CRYPT_PARAM_EC_BASE + 10)
+#define CRYPT_PARAM_EC_PARAM                (CRYPT_PARAM_EC_BASE + 11)
+
+#define CRYPT_PARAM_DH_BASE                 300
+#define CRYPT_PARAM_DH_PUBKEY               (CRYPT_PARAM_DH_BASE + 1)
+#define CRYPT_PARAM_DH_PRVKEY               (CRYPT_PARAM_DH_BASE + 2)
+#define CRYPT_PARAM_DH_P                    (CRYPT_PARAM_DH_BASE + 3)
+#define CRYPT_PARAM_DH_Q                    (CRYPT_PARAM_DH_BASE + 4)
+#define CRYPT_PARAM_DH_G                    (CRYPT_PARAM_DH_BASE + 5)
+#define CRYPT_PARAM_DH_PARAM                (CRYPT_PARAM_DH_BASE + 6)
+
+#define CRYPT_PARAM_DSA_BASE                400
+#define CRYPT_PARAM_DSA_PUBKEY              (CRYPT_PARAM_DSA_BASE + 1)
+#define CRYPT_PARAM_DSA_PRVKEY              (CRYPT_PARAM_DSA_BASE + 2)
+#define CRYPT_PARAM_DSA_P                   (CRYPT_PARAM_DSA_BASE + 3)
+#define CRYPT_PARAM_DSA_Q                   (CRYPT_PARAM_DSA_BASE + 4)
+#define CRYPT_PARAM_DSA_G                   (CRYPT_PARAM_DSA_BASE + 5)
+#define CRYPT_PARAM_DSA_PARAM               (CRYPT_PARAM_DSA_BASE + 6)
+
+#define CRYPT_PARAM_PAILLIER_BASE           500
+#define CRYPT_PARAM_PAILLIER_N              (CRYPT_PARAM_PAILLIER_BASE + 1)
+#define CRYPT_PARAM_PAILLIER_G              (CRYPT_PARAM_PAILLIER_BASE + 2)
+#define CRYPT_PARAM_PAILLIER_N2             (CRYPT_PARAM_PAILLIER_BASE + 3)
+#define CRYPT_PARAM_PAILLIER_LAMBDA         (CRYPT_PARAM_PAILLIER_BASE + 4)
+#define CRYPT_PARAM_PAILLIER_MU             (CRYPT_PARAM_PAILLIER_BASE + 5)
+#define CRYPT_PARAM_PAILLIER_P              (CRYPT_PARAM_PAILLIER_BASE + 6)
+#define CRYPT_PARAM_PAILLIER_Q              (CRYPT_PARAM_PAILLIER_BASE + 7)
+#define CRYPT_PARAM_PAILLIER_BITS           (CRYPT_PARAM_PAILLIER_BASE + 8)
+
+#define CRYPT_PARAM_RAND_BASE               600
+#define CRYPT_PARAM_RAND_SEEDCTX            (CRYPT_PARAM_RAND_BASE + 1)
+#define CRYPT_PARAM_RAND_PR                 (CRYPT_PARAM_RAND_BASE + 2)
+#define CRYPT_PARAM_RAND_SEED_GETENTROPY    (CRYPT_PARAM_RAND_BASE + 3)
+#define CRYPT_PARAM_RAND_SEED_CLEANENTROPY  (CRYPT_PARAM_RAND_BASE + 4)
+#define CRYPT_PARAM_RAND_SEED_GETNONCE      (CRYPT_PARAM_RAND_BASE + 5)
+#define CRYPT_PARAM_RAND_SEED_CLEANNONCE    (CRYPT_PARAM_RAND_BASE + 6)
+#define CRYPT_PARAM_RAND_SEEDMETHOD         (CRYPT_PARAM_RAND_BASE + 7)
+
+#define CRYPT_PARAM_CURVE25519_BASE         700
+#define CRYPT_PARAM_CURVE25519_PUBKEY       (CRYPT_PARAM_CURVE25519_BASE + 1)
+#define CRYPT_PARAM_CURVE25519_PRVKEY       (CRYPT_PARAM_CURVE25519_BASE + 2)
+
+#define CRYPT_PARAM_ELGAMAL_BASE            800
+#define CRYPT_PARAM_ELGAMAL_P               (CRYPT_PARAM_ELGAMAL_BASE + 1)
+#define CRYPT_PARAM_ELGAMAL_G               (CRYPT_PARAM_ELGAMAL_BASE + 2)
+#define CRYPT_PARAM_ELGAMAL_X               (CRYPT_PARAM_ELGAMAL_BASE + 3)
+#define CRYPT_PARAM_ELGAMAL_Y               (CRYPT_PARAM_ELGAMAL_BASE + 4)
+#define CRYPT_PARAM_ELGAMAL_Q               (CRYPT_PARAM_ELGAMAL_BASE + 5)
+#define CRYPT_PARAM_ELGAMAL_BITS            (CRYPT_PARAM_ELGAMAL_BASE + 6)
+#define CRYPT_PARAM_ELGAMAL_KBITS           (CRYPT_PARAM_ELGAMAL_BASE + 7)
+
+#define CRYPT_PARAM_RSA_BASE                900
+#define CRYPT_PARAM_RSA_N                   (CRYPT_PARAM_RSA_BASE + 1)
+#define CRYPT_PARAM_RSA_E                   (CRYPT_PARAM_RSA_BASE + 2)
+#define CRYPT_PARAM_RSA_D                   (CRYPT_PARAM_RSA_BASE + 3)
+#define CRYPT_PARAM_RSA_P                   (CRYPT_PARAM_RSA_BASE + 4)
+#define CRYPT_PARAM_RSA_Q                   (CRYPT_PARAM_RSA_BASE + 5)
+#define CRYPT_PARAM_RSA_DQ                  (CRYPT_PARAM_RSA_BASE + 6)
+#define CRYPT_PARAM_RSA_DP                  (CRYPT_PARAM_RSA_BASE + 7)
+#define CRYPT_PARAM_RSA_QINV                (CRYPT_PARAM_RSA_BASE + 8)
+#define CRYPT_PARAM_RSA_BITS                (CRYPT_PARAM_RSA_BASE + 9)
+#define CRYPT_PARAM_RSA_SALTLEN             (CRYPT_PARAM_RSA_BASE + 10)
+#define CRYPT_PARAM_RSA_MD_ID               (CRYPT_PARAM_RSA_BASE + 11)
+#define CRYPT_PARAM_RSA_MGF1_ID             (CRYPT_PARAM_RSA_BASE + 12)
+#define CRYPT_PARAM_RSA_BLIND_R_INV         (CRYPT_PARAM_RSA_BASE + 13)
+#define CRYPT_PARAM_RSA_PARAM               (CRYPT_PARAM_RSA_BASE + 14)
+#define CRYPT_PARAM_RSA_PRVKEY              (CRYPT_PARAM_RSA_BASE + 15)
+#define CRYPT_PARAM_RSA_PUBKEY              (CRYPT_PARAM_RSA_BASE + 16)
+
+#define CRYPT_PARAM_SLH_DSA_BASE            1000
+#define CRYPT_PARAM_SLH_DSA_PRV_SEED        (CRYPT_PARAM_SLH_DSA_BASE + 1)
+#define CRYPT_PARAM_SLH_DSA_PRV_PRF         (CRYPT_PARAM_SLH_DSA_BASE + 2)
+#define CRYPT_PARAM_SLH_DSA_PUB_SEED        (CRYPT_PARAM_SLH_DSA_BASE + 3)
+#define CRYPT_PARAM_SLH_DSA_PUB_ROOT        (CRYPT_PARAM_SLH_DSA_BASE + 4)
+
+#define CRYPT_PARAM_CURVE448_BASE           1100
+#define CRYPT_PARAM_CURVE448_PRVKEY         (CRYPT_PARAM_CURVE448_BASE + 1)
+#define CRYPT_PARAM_CURVE448_PUBKEY         (CRYPT_PARAM_CURVE448_BASE + 2)
+
+#define CRYPT_PARAM_SM2_BASE                1200
+#define CRYPT_PARAM_SM2_PRVKEY              (CRYPT_PARAM_SM2_BASE + 1)
+#define CRYPT_PARAM_SM2_PUBKEY              (CRYPT_PARAM_SM2_BASE + 2)
+
+#define CRYPT_PARAM_SM9_BASE                1300
+#define CRYPT_PARAM_SM9_PRVKEY              (CRYPT_PARAM_SM9_BASE + 1)
+#define CRYPT_PARAM_SM9_PUBKEY              (CRYPT_PARAM_SM9_BASE + 2)
+
+#define CRYPT_PARAM_ML_KEM_BASE             1400
+#define CRYPT_PARAM_ML_KEM_PRVKEY           (CRYPT_PARAM_ML_KEM_BASE + 1)
+#define CRYPT_PARAM_ML_KEM_PUBKEY           (CRYPT_PARAM_ML_KEM_BASE + 2)
+
+#define CRYPT_PARAM_ML_DSA_BASE             1500
+#define CRYPT_PARAM_ML_DSA_PRVKEY           (CRYPT_PARAM_ML_DSA_BASE + 1)
+#define CRYPT_PARAM_ML_DSA_PUBKEY           (CRYPT_PARAM_ML_DSA_BASE + 2)
+
+#define CRYPT_PARAM_HYBRID_BASE             1600
+#define CRYPT_PARAM_HYBRID_PRVKEY           (CRYPT_PARAM_HYBRID_BASE + 1)
+#define CRYPT_PARAM_HYBRID_PUBKEY           (CRYPT_PARAM_HYBRID_BASE + 2)
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

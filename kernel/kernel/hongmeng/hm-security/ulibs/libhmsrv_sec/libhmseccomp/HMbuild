@@ -1,0 +1,7 @@
+# Copyright (c) Huawei Technologies Co., Ltd. 2022-2023. All rights reserved.
+# Description: HMbuild for libhmsrv_sec/libhmseccomp
+# Author: Huawei OS Kernel Lab
+# Create: Tue Feb 28 21:41:23 2023
+
+src-y: seccomp.c
+cflags-.-y: -D__MODULE_TAG__=hmsecpt

@@ -1,0 +1,17 @@
+# Copyright (c) Huawei Technologies Co., Ltd. 2024-2024. All rights reserved.
+# Description: HMbuild for core timer
+# Author: Huawei OS Kernel Lab
+# Create: Sat Mar 23 00:35:48 2024
+
+src-y: adapter.c
+src-y: alarm_timer.c
+src-y: alarm_timerqueue.c
+src-y: generic_timer.c
+src-y: interval_timer.c
+src-y: timer.c
+src-y: timerkit.c
+src-y: timerqueue.c
+
+cflags-timerqueue.c-y: -D__MODULE_TAG__=hmk_timer_queue
+cflags-alarm_timerqueue.c-y: -D__MODULE_TAG__=hmk_alarm_timer_queue
+cflags-alarm_timer.c-y: -D__MODULE_TAG__=hmk_alarm_timer

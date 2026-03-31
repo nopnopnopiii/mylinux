@@ -1,0 +1,59 @@
+From b4da6a8f987d5718d0d64652ec1eb0379c9619cb Mon Sep 17 00:00:00 2001
+From: l00635678 <l00635678@notesmail.huawei.com/>
+Date: Mon, 4 Aug 2025 22:29:25 +0800
+Subject: [PATCH] TicketNo:upgrade from 5.9.10 to 5.9.14
+ Description:DTS2507160015485 Team:PDU_PTL Feature or Bugfix:Bugfix: Binary
+ Source:No PrivateCode(Yes/No):No
+
+Change-Id: Ib977960dbcf17012190e0fd217902482e3507efb
+---
+ src/libcharon/network/pf_handler.c        | 3 ++-
+ src/libcharon/plugins/farp/farp_spoofer.c | 3 ++-
+ 2 files changed, 4 insertions(+), 2 deletions(-)
+
+diff --git a/src/libcharon/network/pf_handler.c b/src/libcharon/network/pf_handler.c
+index 91b0e7507..0844a9e5b 100644
+--- a/src/libcharon/network/pf_handler.c
++++ b/src/libcharon/network/pf_handler.c
+@@ -25,16 +25,17 @@
+ #include <linux/if_arp.h>
+ #include <linux/if_ether.h>
+ #include <linux/filter.h>
++#define ETHER_ADDR_LEN ETH_ALEN
+ #else
+ #include <fcntl.h>
+ #include <ifaddrs.h>
+ #include <net/bpf.h>
++#include <net/ethernet.h>
+ #include <net/if.h>
+ #include <net/if_dl.h>
+ #endif /* !defined(__APPLE__) && !defined(__FreeBSD__) */
+ 
+ #include <errno.h>
+-#include <net/ethernet.h>
+ #include <sys/ioctl.h>
+ 
+ #if !defined(__APPLE__) && !defined(__FreeBSD__)
+diff --git a/src/libcharon/plugins/farp/farp_spoofer.c b/src/libcharon/plugins/farp/farp_spoofer.c
+index 65451263f..3e82c1282 100644
+--- a/src/libcharon/plugins/farp/farp_spoofer.c
++++ b/src/libcharon/plugins/farp/farp_spoofer.c
+@@ -27,13 +27,14 @@
+ #include <linux/if_arp.h>
+ #include <linux/if_ether.h>
+ #include <linux/filter.h>
++#define ETHER_ADDR_LEN ETH_ALEN
+ #else
+ #include <net/bpf.h>
++#include <net/ethernet.h>
+ #include <net/if_arp.h>
+ #include <net/if_dl.h>
+ #endif /* !defined(__APPLE__) && !defined(__FreeBSD__) */
+ 
+-#include <net/ethernet.h>
+ #include <daemon.h>
+ #include <threading/thread.h>
+ #include <processing/jobs/callback_job.h>
+-- 
+2.34.1
+

@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: GPL-2.0
+
+stackp-flags-y                                 := -fno-stack-protector
+stackp-flags-$(CONFIG_STACKPROTECTOR)          := -fstack-protector
+stackp-flags-$(CONFIG_STACKPROTECTOR_STRONG)   := -fstack-protector-strong
+
+logtag-flags-$(CONFIG_LIBLINUX_KLOG_ENABLE_LOGTAG) := -D__MODULE_TAG__=ldk
+logtag-flags-$(CONFIG_LIBLINUX_KLOG_ENABLE_LOGTAG) += -DCONFIG_HMBUILD_KLOG_ENABLE_LOGTAG=1
+
+USER_OBJS := $(foreach file,$(USER_OBJS),$(obj)/$(file))
+$(USER_OBJS:.o=.%): \
+	c_flags = -Wp,-MD,$(depfile) $(ccflags-y) -fPIC \
+				$(stackp-flags-y) $(logtag-flags-y) \
+				-g $(CFLAGS_$(basetarget).o) ${KCPPFLAGS}

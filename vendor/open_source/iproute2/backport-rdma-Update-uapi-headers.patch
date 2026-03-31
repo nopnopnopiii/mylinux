@@ -1,0 +1,32 @@
+From cd4315de422ebeb2d9844ddc71ca5a431abc2c2f Mon Sep 17 00:00:00 2001
+From: Junxian Huang <huangjunxian6@hisilicon.com>
+Date: Tue, 10 Oct 2023 15:55:25 +0800
+Subject: [PATCH] rdma: Update uapi headers
+
+Update rdma_netlink.h file upto kernel commit aebf8145e11a
+("RDMA/core: Add support to dump SRQ resource in RAW format")
+
+Signed-off-by: wenglianfa <wenglianfa@huawei.com>
+Signed-off-by: Junxian Huang <huangjunxian6@hisilicon.com>
+Reviewed-by: Leon Romanovsky <leonro@nvidia.com>
+Signed-off-by: David Ahern <dsahern@kernel.org>
+---
+ rdma/include/uapi/rdma/rdma_netlink.h | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/rdma/include/uapi/rdma/rdma_netlink.h b/rdma/include/uapi/rdma/rdma_netlink.h
+index 92c528a0..84f775be 100644
+--- a/rdma/include/uapi/rdma/rdma_netlink.h
++++ b/rdma/include/uapi/rdma/rdma_netlink.h
+@@ -299,6 +299,8 @@ enum rdma_nldev_command {
+ 
+ 	RDMA_NLDEV_CMD_STAT_GET_STATUS,
+ 
++	RDMA_NLDEV_CMD_RES_SRQ_GET_RAW,
++
+ 	RDMA_NLDEV_NUM_OPS
+ };
+ 
+-- 
+2.25.1
+
